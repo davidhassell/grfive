@@ -1,0 +1,53 @@
+# Run the grfive tests on a range of Python versions
+
+name: grfive Test
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+    branches:
+      - main
+  schedule:
+    - cron: '0 0 * * *'  # nightly
+
+# Required shell entrypoint to have properly configured bash shell
+defaults:
+  run:
+    shell: bash -l {0}
+
+jobs:
+  build:
+
+    name: Test Python ${{ matrix.python-version }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.11", "3.12", "3.13", "3.14"]
+
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          fetch-depth: 0
+      - uses: conda-incubator/setup-miniconda@v4.1.0
+        with:
+          activate-environment: grfive
+          environment-file: environment.yml
+          python-version: ${{ matrix.python-version }}
+          miniforge-version: "latest"
+          use-mamba: true
+      - name: Install grfive test mode
+        run: |
+          mamba install -c conda-forge pip
+          pip install -e .[test]
+      - name: Run pip check
+        run: pip check
+      - name: Check environment contents
+        run: |
+          conda list
+          pip list
+      - name: Test with pytest
+        run: |
+          pytest -n 2
