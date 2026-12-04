@@ -187,3 +187,21 @@ def test_parse_options():
     ):
         with pytest.raises((ValueError, TypeError)):
             _parse_options(*args)
+
+
+def test_file_repr_str_dump(tuv):
+    f = File(tuv)
+
+    assert repr(f).endswith("<grfive.File: 3 data variables, 10 metadata variables>")
+    assert list(f.data_variables) == ["t", "u", "v"]
+    assert list(f.dimension_variables) == ["level", "latitude", "longitude", "bnds"]
+    assert set(f.data_variables) | set(f.metadata_variables) == set(f)
+
+    s = str(f)
+    assert s.startswith(repr(f))
+    assert "t: <grfive.DataVariable: t, shape=(6, 7, 12)" in s
+
+    d = f.dump(display=False)
+    assert "Conventions: 'CF-1.13'" in d
+    assert "standard_name: 'air_temperature'" in d
+    assert len(f.dump(display=False, data=True)) > len(d)

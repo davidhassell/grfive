@@ -258,9 +258,98 @@ class File(Mapping):
         """The number of data and metadata variables."""
         return len(self.variables)
 
+    def __repr__(self):
+        n_data = len(self._data_variable_names)
+        n_metadata = len(self.variables) - n_data
+
+        pd = "" if n_data == 1 else "s"
+        pm = "" if n_metadata == 1 else "s"
+
+        return (
+            f"{self.filename}: "
+            f"<{__package__}.{self.__class__.__name__}: "
+            f"{n_data} data variable{pd}, "
+            f"{n_metadata} metadata variable{pm}>"
+        )
+
+    def __str__(self):
+        indent = "    "
+        i1 = indent
+        i2 = i1 + indent
+
+        out = [repr(self)]
+        out.append(f"{i1}Data variables:")
+        out.extend(
+            f"{i2}{name}: {var!r}" for name, var in self.data_variables.items()
+        )
+        out.append(f"{i1}Metadata variables:")
+        out.extend(
+            f"{i2}{name}: {var!r}"
+            for name, var in self.metadata_variables.items()
+        )
+        return "\n".join(out)
+
+    @property
+    def data_variables(self):
+        """The data variables.
+
+        .. seealso:: `dimension_variables`, `metadata_variables`,
+                     `variables`
+
+        :Returns:
+
+            `dict`
+                The data variables, keyed by their names.
+
+        """
+        variables = self.variables
+        return {name: variables[name] for name in self._data_variable_names}
+
+    @property
+    def dimension_variables(self):
+        """The dimension coordinate variables.
+
+        .. seealso:: `data_variables`, `metadata_variables`,
+                     `variables`
+
+        :Returns:
+
+            `dict`
+                The dimension variables, keyed by their names.
+
+        """
+        return {
+            name: var
+            for name, var in self.metadata_variables.items()
+            if isinstance(var, DimensionScale)
+        }
+
+    @property
+    def metadata_variables(self):
+        """The metadata variables.
+
+        .. seealso:: `dimension_variables`, `data_variables`,
+                     `variables`
+
+        :Returns:
+
+            `dict`
+                The metadata variables, keyed by their names.
+
+        """
+        data_variable_names = self._data_variable_names
+        return {
+            name: var
+            for name, var in self.variables.items()
+            if name not in data_variable_names
+        }
+
     @property
     def variables(self):
         """All (data and metadata) variables.
+
+        .. seealso:: `dimension_variables`, `data_variables`,
+                     `metadata_variables`
 
         :Returns:
 
@@ -269,6 +358,71 @@ class File(Mapping):
 
         """
         return self._all_variables
+
+    def dump(self, display=True, data=False, metadata=False, _level=0):
+        """A full description of the dataset.
+
+        :Parameters:
+
+            display: `bool`, optional
+                If False then return the description as a string. By
+                default the description is printed.
+
+            data: `bool`, optional
+                If True then include a summary of each data and
+                metadata variable's data array. If False (the default)
+                then don't include these data summaries.
+
+            metadata: `bool`, optional
+                If True then include a summary of each metadata
+                variable's data array. If False (the default) then
+                don't include these data summaries.
+
+        :Returns:
+
+            `None` or `str`
+                The description. If *display* is True then the
+                description is printed and `None` is
+                returned. Otherwise the description is returned as a
+                string.
+
+        """
+        indent = "    "
+        i0 = indent * _level
+        i1 = indent * (_level + 1)
+        i2 = indent * (_level + 2)
+
+        lines = [f"{i0}{self!r}"]
+
+        if self.attrs:
+            lines.append(f"{i1}Attributes:")
+            lines.extend(
+                f"{i2}{name}: {value!r}" for name, value in self.attrs.items()
+            )
+
+        data_variables = self.data_variables
+        if data_variables:
+            lines.append(f"{i1}Data variables:")
+            lines.extend(
+                var.dump(display=False, data=data, _level=_level + 2)
+                for var in data_variables.values()
+            )
+
+        metadata_variables = self.metadata_variables
+        if metadata_variables:
+            lines.append(f"{i1}Metadata variables:")
+            lines.extend(
+                var.dump(
+                    display=False, data=data or metadata, _level=_level + 2
+                )
+                for var in metadata_variables.values()
+            )
+
+        out = "\n".join(lines)
+        if not display:
+            return out
+
+        print(out)
 
     @property
     def consolidated_metadata(self):
