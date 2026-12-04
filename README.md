@@ -2,8 +2,8 @@
 
 `grfive` is a Python open source library for representing
 [GRIB](https://confluence.ecmwf.int/display/UDOC/GRIB) datasets with
-[CF-netCDF](https://cfconventions.org)-like structures that follow the
-API of [pyfive](https://pyfive.readthedocs.io), an HDF5 reader.
+[CF-netCDF](https://cfconventions.org) structures that follow the API
+of [pyfive](https://pyfive.readthedocs.io), an HDF5 reader.
 
 
 ### [Read the `grfive` documentation](https://grfive.readthedocs.io)
