@@ -13,7 +13,7 @@ use `grfive` internally to open the dataset. The access to the data
 arrays is lazy.
 
 The examples in this section use the `tuv_pl.grib` dataset (`download
-<https://raw.githubusercontent.com/davidhassell/grfive/main/tests/data/tuv_pl.grib>`_).
+<https://raw.githubusercontent.com/NCAS-CMS/grfive/main/tests/data/tuv_pl.grib>`_).
 
 .. code-block:: python
    :caption: Create a `xnetcdf.Dataset` instance directly from the

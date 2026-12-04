@@ -1,28 +1,24 @@
 .. _GRIB:
 
-GRIB datasets
-=============
+GRIB-specific details
+=====================
 
 GRIB edition 1 and 2 datasets are read with `earthkit-data
-<https://earthkit-data.readthedocs.io>`_. The fields of the GRIB
-dataset are combined into N-d variables and described with CF
-metadata, so that the result is a netCDF-view of the GRIB.
-
-A GRIB dataset is opened with `grfive.File`, which has the same
-read-only API as `pyfive.File` and `qumfive.File`:
-
-.. code-block:: python
-
-   >>> import grfive
-   >>> g = grfive.File("era5.grib", mapping={"calendar": "365_day"})
-   >>> g["t"].shape
+<https://earthkit-data.readthedocs.io>`_. This page describes the
+details that are specific to GRIB: how the GRIB is converted to CF
+metadata, the options that control the conversion, and the
+limitations. The structure of the resulting `grfive.File` is described
+in :ref:`CF-netCDF-structure`, and a netCDF view of it in
+:ref:`Use-with-xnetcdf`.
 
 CF metadata
 -----------
 
-The coordinates, bounds, cell methods, grid mappings, valid time and
-time encoding are created by `grfive` from the GRIB metadata, so that
-they follow the CF conventions as far as possible. Coordinates and
+The fields of a GRIB dataset are combined into N-d variables, and
+described with CF metadata, so that the result is a netCDF-view of the
+GRIB. The coordinates, bounds, cell methods, grid mappings, valid time
+and time encoding are created by `grfive` from the GRIB metadata, so
+that they follow the CF conventions as far as possible. Coordinates and
 bounds are not guessed, with one exception: GRIB defines grid points,
 not cells, so the cell bounds of equally spaced 1-d horizontal
 coordinates are assumed to be the mid-points between neighbouring
@@ -31,6 +27,9 @@ created for unequally spaced coordinates, and the ``derive_bounds``
 mapping option can be set to `False` to omit the assumed bounds
 altogether. Time and vertical bounds are described by the GRIB
 metadata, and are always created.
+
+The resulting CF and GRIB attributes are listed in
+:ref:`CF-attributes` and :ref:`GRIB-attributes`.
 
 Options
 -------
@@ -45,6 +44,7 @@ profile that decides which GRIB keys define the dimensions
 
 .. code-block:: python
 
+   >>> import grfive
    >>> g = grfive.File(
    ...     "era5.grib",
    ...     mapping={"calendar": "365_day"},
@@ -53,13 +53,8 @@ profile that decides which GRIB keys define the dimensions
 
 See `grfive.File` for all of the options.
 
-Using with `xnetcdf`
---------------------
-
-`xnetcdf <https://xnetcdf.readthedocs.io>`_ uses `grfive` as the
-backend library for GRIB datasets, so that a GRIB dataset can be read
-with `xnetcdf.Dataset` in the same way as any other format. See
-:ref:`Use-with-xnetcdf`.
+When `xnetcdf` opens a GRIB dataset, the same options are provided by
+its ``earthkit_options`` parameter. See :ref:`Use-with-xnetcdf`.
 
 Unstructured grids
 ------------------

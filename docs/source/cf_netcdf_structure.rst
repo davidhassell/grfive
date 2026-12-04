@@ -12,7 +12,7 @@ ancillary, bounds, and grid mapping variables (`grfive.Variable`
 objects).
 
 The examples in this section use the `tuv_pl.grib` dataset (`download
-<https://raw.githubusercontent.com/davidhassell/grfive/main/tests/data/tuv_pl.grib>`_).
+<https://raw.githubusercontent.com/NCAS-CMS/grfive/main/tests/data/tuv_pl.grib>`_).
 
 .. _CF-attributes:
 
