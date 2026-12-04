@@ -8,8 +8,8 @@
    installation
    quickstart
    cf_netcdf_structure
-   xnetcdf
    grib
+   xnetcdf
    api_reference
    changelog
    contributing

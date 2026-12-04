@@ -40,8 +40,8 @@ test = [
 ]
 
 [project.urls]
-Code = "https://github.com/davidhassell/grfive"
-Issues = "https://github.com/davidhassell/grfive/issues"
+Code = "https://github.com/NCAS-CMS/grfive"
+Issues = "https://github.com/NCAS-CMS/grfive/issues"
 
 [tool.setuptools]
 packages = ["grfive"]

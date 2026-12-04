@@ -4,7 +4,7 @@ Quick start
 ===========
 
 The examples in this section use the `tuv_pl.grib` dataset (`download
-<https://raw.githubusercontent.com/davidhassell/grfive/main/tests/data/tuv_pl.grib>`_).
+<https://raw.githubusercontent.com/NCAS-CMS/grfive/main/tests/data/tuv_pl.grib>`_).
 
 ----
 
@@ -16,12 +16,12 @@ Using `grfive` to open a dataset and inspect its contents:
     import grfive
 
     # Open the dataset, which reads only its metadata
-    with grfive.File('tuv_pl.grib') as f:
+    with grfive.File('tuv_pl.grib') as g:
         # A one-line summary of the dataset
-        print(repr(f))
+        print(repr(g))
 
         # A longer summary of the dataset
-        print(f)
+        print(g)
 
         # Use the dump() method for an even more detailed view
         f.dump()
@@ -30,7 +30,7 @@ Using `grfive` to open a dataset and inspect its contents:
         f.dump(data=True)
 
         # Access a variable
-        t = f['t']
+        t = g['t']
 
         # A one-line summary of the variable
         print(repr(t))
@@ -61,7 +61,7 @@ variables and metadata variables there are.
 .. code-block:: python
    :caption: Example
 
-   >>> f
+   >>> g
    tuv_pl.grib: <grfive.File: 3 data variables, 10 metadata variables>
 
 .. rubric:: Display the `str` description of the dataset
@@ -74,7 +74,7 @@ by their data arrays.
 .. code-block:: python
    :caption: Example
 
-   >>> print(f)
+   >>> print(g)
    tuv_pl.grib: <grfive.File: 3 data variables, 10 metadata variables>
        Data variables:
            t: <grfive.DataVariable: t, shape=(6, 7, 12), dimensions=(level, latitude, longitude)>
@@ -101,7 +101,7 @@ keyword is used, then each variable's data array is also displayed.
 .. code-block:: python
    :caption: Example
 
-   >>> f.dump()
+   >>> g.dump()
    tuv_pl.grib: <grfive.File: 3 data variables, 10 metadata variables>
        Attributes:
            class: 'od'
@@ -151,7 +151,7 @@ only read from disk when they are indexed.
 .. code-block:: python
    :caption: Example
 
-   >>> t = f['t']
+   >>> t = g['t']
    >>> t
    <grfive.DataVariable: t, shape=(6, 7, 12), dimensions=(level, latitude, longitude)>
    >>> t.attrs['standard_name']
@@ -159,7 +159,7 @@ only read from disk when they are indexed.
    >>> t[0, :2, :3]
    array([[272.56417847, 272.56417847, 272.56417847],
           [288.56417847, 296.56417847, 288.56417847]])
-   >>> f['level'][...]
+   >>> g['level'][...]
    array([1000,  850,  700,  500,  400,  300])
 
 ----
@@ -172,7 +172,7 @@ coordinates, are given when the dataset is opened:
 
     import grfive
 
-    f = grfive.File(
+    g = grfive.File(
         'tuv_pl.grib',
         mapping={'calendar': '365_day', 'derive_bounds': False},
     )
@@ -182,7 +182,7 @@ details of the conversion.
 
 ----
 
-The dataset can also be given as an `earthkit.data` field list, which
+The dataset can also be given as an `earthkit.data.FieldList`, which
 allows `earthkit.data` to read and select from any of its sources:
 
 .. code-block:: python
@@ -192,4 +192,4 @@ allows `earthkit.data` to read and select from any of its sources:
     import grfive
 
     fieldlist = ekd.from_source('file', 'tuv_pl.grib').to_fieldlist()
-    f = grfive.File(fieldlist)
+    g = grfive.File(fieldlist)

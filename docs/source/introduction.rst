@@ -15,9 +15,9 @@ edition 5".
 The contents of a GRIB dataset are mapped to a `grfive.File` object
 that follows the `CF conventions <https://cfconventions.org/>`_ in
 that it contains data variables (`grfive.DataVariable` objects);
-dimensions and coordinate variables (`grfive.DimensionScale`
-objects); and auxiliary coordinate, domain ancillary, bounds, and grid
-mapping variables (`grfive.Variable` objects).
+dimensions and coordinate variables (`grfive.DimensionScale` objects);
+and auxiliary coordinate, domain ancillary, bounds, and grid mapping
+variables (`grfive.Variable` objects).
 
 GRIB edition 1 and 2 datasets are read, and their messages grouped
 into variables, with `earthkit-data
@@ -34,10 +34,10 @@ A simple example
 ----------------
 
 The dataset `tuv_pl.grib` (`download
-<https://raw.githubusercontent.com/davidhassell/grfive/main/tests/data/tuv_pl.grib>`_)
+<https://raw.githubusercontent.com/NCAS-CMS/grfive/main/tests/data/tuv_pl.grib>`_)
 contains temperature and the two wind components on 6 pressure levels
-and a 7 by 12 latitude-longitude grid. This is read with `grfive` as
-3 data variables with supporting metadata variables.
+and a 7 by 12 latitude-longitude grid. This is read with `grfive` as 3
+data variables with supporting metadata variables.
 
 .. code-block:: python
    :caption: Example
@@ -63,13 +63,20 @@ and a 7 by 12 latitude-longitude grid. This is read with `grfive` as
            time: <grfive.Variable: time, shape=(), dimensions=()>
            latitude_bnds: <grfive.Variable: latitude_bnds, shape=(7, 2), dimensions=(latitude, bnds)>
            longitude_bnds: <grfive.Variable: longitude_bnds, shape=(12, 2), dimensions=(longitude, bnds)>
-   >>> t = f['t']
+   >>> t = g['t']  # Get a variable
    >>> t
    <grfive.DataVariable: t, shape=(6, 7, 12), dimensions=(level, latitude, longitude)>
-   >>> t.attrs['standard_name'], t.attrs['units']
-   ('air_temperature', 'kelvin')
+   >>> t.attrs  # Get a variable's attributes
+   {'DIMENSION_LIST': (('level',), ('latitude',), ('longitude',)),
+    '_FillValue': np.float64(9.969209968386869e+36),
+    'coordinates': 'member forecast_reference_time step time',
+    'long_name': 'Temperature',
+    'param': 't',
+    'paramId': 130,
+    'standard_name': 'air_temperature',
+    'units': 'kelvin'}
    >>> t[0, :2, :3]  # Read a part of the data
    array([[272.56417847, 272.56417847, 272.56417847],
           [288.56417847, 296.56417847, 288.56417847]])
-   >>> f['level'][...]
+   >>> g['level'][...]
    array([1000,  850,  700,  500,  400,  300])
