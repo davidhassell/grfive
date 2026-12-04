@@ -9,13 +9,13 @@ dataset are combined into N-d variables and described with CF
 metadata, so that the result is a netCDF-view of the GRIB.
 
 A GRIB dataset is opened with `grfive.File`, which has the same
-read-only API as `pyfive.File` and `umfive.File`:
+read-only API as `pyfive.File` and `qumfive.File`:
 
 .. code-block:: python
 
    >>> import grfive
-   >>> f = grfive.File("era5.grib", mapping={"calendar": "365_day"})
-   >>> f["t"].shape
+   >>> g = grfive.File("era5.grib", mapping={"calendar": "365_day"})
+   >>> g["t"].shape
 
 CF metadata
 -----------
@@ -45,7 +45,7 @@ profile that decides which GRIB keys define the dimensions
 
 .. code-block:: python
 
-   >>> f = grfive.File(
+   >>> g = grfive.File(
    ...     "era5.grib",
    ...     mapping={"calendar": "365_day"},
    ...     profile_options={"name": "mars", "extra_dims": ["step"]},
@@ -58,7 +58,8 @@ Using with `xnetcdf`
 
 `xnetcdf <https://xnetcdf.readthedocs.io>`_ uses `grfive` as the
 backend library for GRIB datasets, so that a GRIB dataset can be read
-with `xnetcdf.Dataset` in the same way as any other format.
+with `xnetcdf.Dataset` in the same way as any other format. See
+:ref:`Use-with-xnetcdf`.
 
 Unstructured grids
 ------------------
@@ -66,7 +67,7 @@ Unstructured grids
 A GRIB message on an unstructured grid does not contain the cell
 centres, only the identifier of the grid (``uuidOfHGrid``).
 `earthkit` can find the centre latitudes and longitudes of the ICON-DWD,
-ICON-CH, ICON-MPIM, FESOM and ORCA grids by looking up that identifier
+ICON-CH, ICON-MPIM, FESOM and ORCA grids by qlooking up that identifier
 in its registry of grids, and downloading the grid's centres from ECMWF
 the first time that they are needed. Only ICON is currently supported by
 `grfive`. The data are assumed to be at the cell centres (not the
@@ -79,7 +80,7 @@ file for that ``uuidOfHGrid``, which has to be provided with the
 
 .. code-block:: python
 
-   >>> f = grfive.File(
+   >>> g = grfive.File(
    ...     "icon.grib2",
    ...     mapping={"unstructured_grid_file": "icon_grid_0026_R03B07_G.nc"},
    ... )

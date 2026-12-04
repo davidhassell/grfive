@@ -7,6 +7,7 @@
    introduction
    installation
    quickstart
+   xnetcdf
    grib
    api_reference
    changelog
