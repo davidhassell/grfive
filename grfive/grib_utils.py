@@ -8,14 +8,14 @@ import warnings
 
 import numpy as np
 
-_PACKAGE_DIR = os.path.dirname(os.path.dirname(os.path.dirname(__file__)))
+_PACKAGE_DIR = os.path.dirname(os.path.abspath(__file__))
 
 
 def _warn_user(message):
     """Issue a `UserWarning` attributed to the caller's own code.
 
     The warning is attributed to the first stack frame outside the
-    `xnetcdf` package, so that the displayed source line is the user's
+    `grfive` package, so that the displayed source line is the user's
     call, not an internal one.
 
     :Parameters:

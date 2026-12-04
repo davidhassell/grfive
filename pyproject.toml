@@ -1,0 +1,50 @@
+[build-system]
+requires = [
+    "setuptools>=80",
+    "setuptools_scm>=8",
+]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "grfive"
+description = "A read-only, pyfive-like view of GRIB datasets, with CF metadata"
+readme = "README.md"
+requires-python = ">=3.11"
+license = {text = "MIT"}
+authors = [
+    {name = "David Hassell", email = "david.hassell@ncas.ac.uk"},
+]
+classifiers = [
+    "Programming Language :: Python :: 3",
+    "License :: OSI Approved :: MIT License",
+    "Operating System :: OS Independent",
+]
+dynamic = [
+    "version",
+]
+dependencies = [
+    "numpy>=2.0.0",
+    "earthkit-data>=1.0.0",
+    "pyproj",
+    "cftime",
+    "netCDF4",
+    "fsspec",
+]
+
+[project.optional-dependencies]
+test = [
+    "dask",
+    "pytest",
+    "pytest-cov",
+    "pytest-xdist",
+]
+
+[project.urls]
+Code = "https://github.com/davidhassell/grfive"
+Issues = "https://github.com/davidhassell/grfive/issues"
+
+[tool.setuptools]
+packages = ["grfive"]
+
+[tool.setuptools_scm]
+version_scheme = "release-branch-semver"

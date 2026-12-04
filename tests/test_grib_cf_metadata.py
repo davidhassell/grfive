@@ -8,7 +8,7 @@ import earthkit.data as ekd
 import numpy as np
 import pytest
 
-from xnetcdf.utils.gribfive.grib_to_netcdf import (
+from grfive.grib_to_netcdf import (
     LazyTensorArray,
     grib_to_netcdf_dataset,
 )
@@ -108,7 +108,7 @@ def test_calendar_changes_numeric_time_values(data_dir, write_grib):
 
 def test_grib_cell_methods_use_existing_time_axis():
     """cell_methods never names the forecast reference time."""
-    from xnetcdf.utils.gribfive.grib_cf_metadata import _format_cell_methods
+    from grfive.grib_cf_metadata import _format_cell_methods
 
     hints = ("sum", None)
     assert _format_cell_methods(("forecast_reference_time",), hints) is None
@@ -493,7 +493,7 @@ def test_grib_fraction_units_not_percent(data_dir, tmp_path):
 )
 def test_fix_land_fraction_attrs_units(units, expected):
     """Fractional and percentage land masks get the right CF units."""
-    from xnetcdf.utils.gribfive.grib_to_netcdf import _fix_land_fraction_attrs
+    from grfive.grib_to_netcdf import _fix_land_fraction_attrs
 
     attrs = {
         "paramId": 172,
@@ -507,7 +507,7 @@ def test_fix_land_fraction_attrs_units(units, expected):
 
 def test_fix_fraction_units():
     """GRIB ``(0 - 1)`` units are ``1``, not earthkit's ``percent``."""
-    from xnetcdf.utils.gribfive.grib_to_netcdf import _fix_fraction_units
+    from grfive.grib_to_netcdf import _fix_fraction_units
 
     attrs = {"units": "percent"}
     _fix_fraction_units(attrs, "(0 - 1)")
@@ -520,7 +520,7 @@ def test_fix_fraction_units():
 
 def test_fix_land_fraction_attrs_other_units_unchanged():
     """A mask with other units is left alone."""
-    from xnetcdf.utils.gribfive.grib_to_netcdf import _fix_land_fraction_attrs
+    from grfive.grib_to_netcdf import _fix_land_fraction_attrs
 
     attrs = {
         "paramId": 172,

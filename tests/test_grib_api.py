@@ -1,4 +1,4 @@
-"""Tests of the public GRIB API: `gribfive.File` and `xnetcdf.Dataset`."""
+"""Tests of the public GRIB API: `grfive.File`."""
 
 import io
 import pathlib
@@ -7,9 +7,8 @@ import earthkit.data as ekd
 import numpy as np
 import pytest
 
-import xnetcdf
-from xnetcdf.utils.gribfive import File
-from xnetcdf.utils.gribfive.grib_to_netcdf import _parse_options
+from grfive import File
+from grfive.grib_to_netcdf import _parse_options
 
 
 @pytest.fixture
@@ -188,63 +187,3 @@ def test_parse_options():
     ):
         with pytest.raises((ValueError, TypeError)):
             _parse_options(*args)
-
-
-def test_dataset_autodetects_grib(tuv):
-    """A GRIB path needs no backend to be given."""
-    reference = _reference(tuv)
-    for path in (tuv, pathlib.Path(tuv)):
-        with xnetcdf.Dataset(path) as ds:
-            assert ds.backend_library is ekd
-            assert ds.dimensions["level"].size == 6
-            assert ds.attrs["institution"] == "ECMWF"
-            t = ds["t"]
-            assert t.shape == (6, 7, 12)
-            assert t.dimensions == ("level", "latitude", "longitude")
-            assert t.attrs["standard_name"] == "air_temperature"
-            np.testing.assert_array_equal(t[...], reference["t"])
-            np.testing.assert_array_equal(t[2, 1:3], reference["t"][2, 1:3])
-            assert set(ds.variables) >= {"t", "u", "v", "level"}
-
-
-def test_dataset_earthkit_options(tuv):
-    """`earthkit_options` reach the converter unchanged."""
-    options = {
-        "mapping": {"decreasing_atmos_pressure": False, "squeeze": False},
-        "profile_options": {"name": "grib"},
-    }
-    with xnetcdf.Dataset(tuv, earthkit_options=options) as ds:
-        np.testing.assert_array_equal(
-            ds["level"][...], [300, 400, 500, 700, 850, 1000]
-        )
-        assert ds["t"].shape == (1, 1, 1, 6, 7, 12)
-
-
-def test_dataset_bad_file(tmp_path):
-    from xnetcdf.utils.utils_general import NetCDFError
-
-    path = tmp_path / "junk.grib"
-    path.write_bytes(b"junk" * 100)
-    with pytest.raises(NetCDFError):
-        xnetcdf.Dataset(str(path), backend="earthkit")
-
-
-def test_earthkit_backend_library(tuv):
-    """The backend library is `earthkit.data`."""
-    with xnetcdf.Dataset(tuv, backend="earthkit") as ds:
-        assert ds.backend_library is ekd
-
-    fieldlist = ekd.from_source("file", tuv).to_fieldlist()
-    with xnetcdf.Dataset(fieldlist, backend="earthkit") as ds:
-        assert ds.backend_library is ekd
-
-    # A subclass from another library
-    class MyFieldList(type(fieldlist)):
-        pass
-
-    fieldlist.__class__ = MyFieldList
-    with xnetcdf.Dataset(fieldlist, backend="earthkit") as ds:
-        assert ds.backend_library is not ekd
-        assert (
-            ds.backend_library.__name__ == MyFieldList.__module__.split(".")[0]
-        )

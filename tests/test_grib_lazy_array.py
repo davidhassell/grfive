@@ -9,7 +9,7 @@ import earthkit.data as ekd
 import numpy as np
 import pytest
 
-from xnetcdf.utils.gribfive.grib_to_netcdf import (
+from grfive.grib_to_netcdf import (
     LazyTensorArray,
     _field_meta,
     _PicklableLock,

@@ -213,14 +213,14 @@ def _get_source_lock(ds):
 
     """
     with _LOCK_REGISTRY_GUARD:
-        lock = getattr(ds, "_xnetcdf_lock", None)
+        lock = getattr(ds, "_grfive_lock", None)
 
     if lock is None:
         lock = _PicklableLock()
         with _LOCK_REGISTRY_GUARD:
-            lock = getattr(ds, "_xnetcdf_lock", None) or lock
+            lock = getattr(ds, "_grfive_lock", None) or lock
             try:
-                ds._xnetcdf_lock = lock
+                ds._grfive_lock = lock
             except AttributeError:
                 pass
 
