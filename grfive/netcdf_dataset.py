@@ -28,27 +28,27 @@ class NetCDFDataset:
 
     :Attributes:
 
-        dimensions: dict of {str: int}
+        dimensions: `dict`
             Mapping of dimension names to their sizes.
 
-        coord_vars: dict of {str: tuple of (tuple of `str`, numpy.ndarray, dict)}
+        coord_vars: `dict`
             1-d numeric dimension coordinate variables keyed by name,
             each stored as ``(dims, values, attrs)``.
 
-        data_vars: dict of {str: tuple of (tuple of `str`, Any, dict)}
+        data_vars: `dict`
             Primary data variables keyed by name, each stored as
             ``(dims, array_like, attrs)`` where ``array_like`` is
             either a `LazyTensorArray` or a `numpy.ndarray` (the
             latter if the data were read at once, with
             ``lazy_load=False``).
 
-        aux_vars: dict of {str: tuple of (tuple of `str`, numpy.ndarray, dict)}
+        aux_vars: `dict`
             All other coordinate and metadata variables, keyed by
             name, each stored as ``(dims, values, attrs)``. These are
             scalar, multi-dimensional and string coordinates; bounds
             (``*_bnds``) variables; and grid mapping variables.
 
-        global_attrs: dict of {str: Any}
+        global_attrs: `dict`
             Sanitised dataset-level netCDF global attributes.
 
     :Examples:

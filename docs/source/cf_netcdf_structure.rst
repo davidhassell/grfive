@@ -84,10 +84,10 @@ dataset definitions:
    :caption: Example
 
    >>> import grfive
-   >>> f = grfive.File('tuv_pl.grib')  # Open the dataset
-   >>> f
+   >>> g = grfive.File('tuv_pl.grib')  # Open the dataset
+   >>> g
    tuv_pl.grib: <grfive.File: 3 data variables, 10 metadata variables>
-   >>> f.filename
+   >>> g.filename
    'tuv_pl.grib'
 
 Dataset indexing
@@ -102,8 +102,8 @@ The name can be provided with or without a leading ``/`` character.
    :caption: Example
 
    >>> import grfive
-   >>> f = grfive.File('tuv_pl.grib')  # Open the dataset
-   >>> print(f)
+   >>> g = grfive.File('tuv_pl.grib')  # Open the dataset
+   >>> print(g)
    tuv_pl.grib: <grfive.File: 3 data variables, 10 metadata variables>
        Data variables:
            t: <grfive.DataVariable: t, shape=(6, 7, 12), dimensions=(level, latitude, longitude)>
@@ -120,11 +120,11 @@ The name can be provided with or without a leading ``/`` character.
            time: <grfive.Variable: time, shape=(), dimensions=()>
            latitude_bnds: <grfive.Variable: latitude_bnds, shape=(7, 2), dimensions=(latitude, bnds)>
            longitude_bnds: <grfive.Variable: longitude_bnds, shape=(12, 2), dimensions=(longitude, bnds)>
-   >>> f['t']
+   >>> g['t']
    <grfive.DataVariable: t, shape=(6, 7, 12), dimensions=(level, latitude, longitude)>
-   >>> f['/t']
+   >>> g['/t']
    <grfive.DataVariable: t, shape=(6, 7, 12), dimensions=(level, latitude, longitude)>
-   >>> f['level']
+   >>> g['level']
    <grfive.DimensionScale: level, shape=(6,)>
 
 Dataset attributes
@@ -137,10 +137,10 @@ The attributes of a `grfive.File` instance are accessed with the
    :caption: Example
 
    >>> import grfive
-   >>> f = grfive.File('tuv_pl.grib')  # Open the dataset
-   >>> f
+   >>> g = grfive.File('tuv_pl.grib')  # Open the dataset
+   >>> g
    tuv_pl.grib: <grfive.File: 3 data variables, 10 metadata variables>
-   >>> f.attrs  # Get the attributes
+   >>> g.attrs  # Get the attributes
    {'class': 'od',
     'stream': 'oper',
     'type': 'an',
@@ -164,14 +164,14 @@ attributes.
    :caption: Example
 
    >>> import grfive
-   >>> f = grfive.File('tuv_pl.grib')  # Open the dataset
-   >>> f
+   >>> g = grfive.File('tuv_pl.grib')  # Open the dataset
+   >>> g
    tuv_pl.grib: <grfive.File: 3 data variables, 10 metadata variables>
-   >>> f.data_variables  # Data variables
+   >>> g.data_variables  # Data variables
    {'t': <grfive.DataVariable: t, shape=(6, 7, 12), dimensions=(level, latitude, longitude)>,
     'u': <grfive.DataVariable: u, shape=(6, 7, 12), dimensions=(level, latitude, longitude)>,
     'v': <grfive.DataVariable: v, shape=(6, 7, 12), dimensions=(level, latitude, longitude)>}
-   >>> f.metadata_variables  # Metadata variables
+   >>> g.metadata_variables  # Metadata variables
    {'level': <grfive.DimensionScale: level, shape=(6,)>,
     'latitude': <grfive.DimensionScale: latitude, shape=(7,)>,
     'longitude': <grfive.DimensionScale: longitude, shape=(12,)>,
@@ -197,10 +197,10 @@ Dimensions are defined by the subset of metadata variables that are
    :caption: Example
 
    >>> import grfive
-   >>> f = grfive.File('tuv_pl.grib')  # Open the dataset
-   >>> f
+   >>> g = grfive.File('tuv_pl.grib')  # Open the dataset
+   >>> g
    tuv_pl.grib: <grfive.File: 3 data variables, 10 metadata variables>
-   >>> f.dimension_variables  # Dimension variables
+   >>> g.dimension_variables  # Dimension variables
    {'level': <grfive.DimensionScale: level, shape=(6,)>,
     'latitude': <grfive.DimensionScale: latitude, shape=(7,)>,
     'longitude': <grfive.DimensionScale: longitude, shape=(12,)>,
@@ -212,11 +212,11 @@ a coordinate data array for the dimension.
 .. code-block:: python
    :caption: Example
 
-   >>> f['bnds'].has_coordinates
+   >>> g['bnds'].has_coordinates
    False
-   >>> f['level'].has_coordinates
+   >>> g['level'].has_coordinates
    True
-   >>> f['level'][...]
+   >>> g['level'][...]
    array([1000,  850,  700,  500,  400,  300])
 
 Data and metadata variables
@@ -232,12 +232,12 @@ The name of a data or metadata variable instance is accessed with the
    :caption: Example
 
    >>> import grfive
-   >>> f = grfive.File('tuv_pl.grib')  # Open the dataset
-   >>> f
+   >>> g = grfive.File('tuv_pl.grib')  # Open the dataset
+   >>> g
    tuv_pl.grib: <grfive.File: 3 data variables, 10 metadata variables>
-   >>> f['t'].name
+   >>> g['t'].name
    't'
-   >>> f['level'].name
+   >>> g['level'].name
    'level'
 
 .. _Variable-data-and-indexing:
@@ -256,23 +256,23 @@ that are needed for the requested subspace are read.
    :caption: Example
 
    >>> import grfive
-   >>> f = grfive.File('tuv_pl.grib')  # Open the dataset
-   >>> f
+   >>> g = grfive.File('tuv_pl.grib')  # Open the dataset
+   >>> g
    tuv_pl.grib: <grfive.File: 3 data variables, 10 metadata variables>
-   >>> z = f['level']  # Select a metadata variable
+   >>> z = g['level']  # Select a metadata variable
    >>> z.shape
    (6,)
    >>> z[...]
    array([1000,  850,  700,  500,  400,  300])
-   >>> y = f['latitude']
+   >>> y = g['latitude']
    >>> y.shape
    (7,)
    >>> y[:4]
    array([90., 60., 30.,  0.])
-   >>> t = f['t']  # Select a data variable
+   >>> t = g['t']  # Select a data variable
    >>> t.shape
    (6, 7, 12)
-   >>> t[::-2, 0, [1, 3, 4]]
+   >>> g[::-2, 0, [1, 3, 4]]
    array([[226.65315247, 226.65315247, 226.65315247],
           [255.84306335, 255.84306335, 255.84306335],
           [272.53916931, 272.53916931, 272.53916931]])
@@ -289,10 +289,10 @@ The attributes of a data or metadata variable are accessed by the
    :caption: Example
 
    >>> import grfive
-   >>> f = grfive.File('tuv_pl.grib')  # Open the dataset
-   >>> f
+   >>> g = grfive.File('tuv_pl.grib')  # Open the dataset
+   >>> g
    tuv_pl.grib: <grfive.File: 3 data variables, 10 metadata variables>
-   >>> z = f['level']  # Select a metadata variable
+   >>> z = g['level']  # Select a metadata variable
    >>> z.attrs  # Get the attributes
    {'CLASS': b'DIMENSION_SCALE',
     'NAME': b'netCDF dimension coordinate variable',
@@ -303,7 +303,7 @@ The attributes of a data or metadata variable are accessed by the
     'positive': 'down',
     'standard_name': 'air_pressure',
     'units': 'hPa'}
-   >>> t = f['t']  # Select a data variable
+   >>> t = g['t']  # Select a data variable
    >>> t.attrs
    {'DIMENSION_LIST': (('level',), ('latitude',), ('longitude',)),
     '_FillValue': np.float64(9.969209968386869e+36),
@@ -329,12 +329,12 @@ The dimensions of a data or metadata instance are accessed with the
    :caption: Example
 
    >>> import grfive
-   >>> f = grfive.File('tuv_pl.grib')  # Open the dataset
-   >>> f
+   >>> g = grfive.File('tuv_pl.grib')  # Open the dataset
+   >>> g
    tuv_pl.grib: <grfive.File: 3 data variables, 10 metadata variables>
-   >>> z = f['level']
+   >>> z = g['level']
    >>> z.dimensions
    ('level',)
-   >>> t = f['t']
+   >>> t = g['t']
    >>> t.dimensions
    ('level', 'latitude', 'longitude')

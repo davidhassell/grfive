@@ -51,7 +51,7 @@ See `grfive.File`.
    :caption: Example
 
    >>> import grfive
-   >>> f = grfive.File('tuv_pl.grib')
+   >>> g = grfive.File('tuv_pl.grib')
 
 .. rubric:: Display the `repr` description of the dataset
 

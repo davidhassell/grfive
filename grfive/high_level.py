@@ -24,16 +24,16 @@ class File(Mapping):
 
     :Performance:
 
-    The read of the dataset is lazy in that only the metadata are
-    read during the initial read. A data array in the dataset is then
-    read on demand, and then only the fields needed for the part of
-    the data array requested by the indexing.
+    The read of the dataset is lazy in that only the metadata are read
+    during the initial read. A data array in the dataset is then read
+    on demand, and then only the fields needed for the part of the
+    data array requested by the indexing.
 
     :Interoperability:
 
-    This class follows the `pyfive` API.
+    This class follows the `pyfive.File` API.
 
-    :Initialisation:
+    :Parameters:
 
         filename:
             The GRIB dataset to be read. One of a local path or
@@ -48,19 +48,18 @@ class File(Mapping):
         mapping: `dict`, optional
             Options for the mapping to CF. Valid keys are:
 
-            * ``'calendar'``: `str`, default ``'proleptic_gregorian'``.
-              CF calendar name used when encoding datetime
-              coordinates into numeric ``'<unit> since YYYY-01-01'``
-              values. Non-default calendars use `cftime` for
-              conversion.
+            * ``'calendar'``: `str`, default
+              ``'proleptic_gregorian'``.  CF calendar name used when
+              encoding datetime coordinates into numeric ``'<unit>
+              since YYYY-01-01'`` values. Non-default calendars use
+              `cftime` for conversion.
 
             * ``'decreasing_atmos_pressure'``: `bool`, default True.
               If True, 1-d atmospheric pressure coordinates that are
               strictly increasing (e.g. ``300 -> 1000`` hPa) are
-              reversed to decreasing order (surface-to-top, ``1000
-              -> 300`` hPa), and all variables sharing that
-              dimension are flipped lazily along the corresponding
-              axis.
+              reversed to decreasing order (surface-to-top, ``1000 ->
+              300`` hPa), and all variables sharing that dimension are
+              flipped lazily along the corresponding axis.
 
             * ``'squeeze'``: `bool` or `None`, default True. If True
               then drop size 1, non-horizontal dimensions (such as
@@ -76,9 +75,8 @@ class File(Mapping):
               rotated-pole coordinates), as the mid-points between
               neighbouring points. GRIB defines grid points, not
               cells, so these bounds are an assumption. If False then
-              no such bounds are created. Time and vertical bounds
-              are described by the GRIB metadata, and are not
-              affected.
+              no such bounds are created. Time and vertical bounds are
+              described by the GRIB metadata, and are not affected.
 
             * ``'unstructured_grid_file'``: `str`, path-like or
               `None`, default `None`. For data on an unstructured ICON
@@ -91,8 +89,8 @@ class File(Mapping):
               centre latitudes and longitudes are created. It is
               ignored for other grids.
 
-            Setting to `None` (the default) is equivalent to
-            providing an empty dictionary.
+            Setting to `None` (the default) is equivalent to providing
+            an empty dictionary.
 
         from_source_options: `dict`, optional
             Options for `earthkit.data.from_source`. The special key
@@ -137,7 +135,7 @@ class File(Mapping):
         from_source_options=None,
         profile_options=None,
         verbose=0,
-    ):
+    ):      
         if mode != "r":
             raise ValueError(
                 f"{self.__class__.__name__} only supports read-only mode='r'"

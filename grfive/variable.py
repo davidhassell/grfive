@@ -343,25 +343,18 @@ class DimensionScale(_Mixin):
     distinguished by the latter having no data array, as well as
     different value for the ``NAME`` attribute.
 
-    **Performance**
+    :Performance:
 
     A dimension coordinate variable's data array is derived from the
     lookup headers of the associated data variable, and so is always
     stored in memory.
 
-    **Interoperability**
+    :Interoperability:
 
-    This class is registered as a virtual subclass of
-    `pyfive.Dataset`, meaning that it implements the core abstract
-    methods required to safely mimic a native `pyfive.Dataset`
-    layout. Therefore runtime type-checking using
-    ``isinstance(dimension_scale_instance, pyfive.Dataset)`` will
-    evaluate to `True`.
-
-    **Initialisation**
+    This class follows the `pyfive.Dataset` API.
 
     :Parameters:
-
+    
         name: `str` or `None`, optional
             The dimension name.
 
@@ -380,7 +373,7 @@ class DimensionScale(_Mixin):
             ``_NetCDF4Dimid`` attribute value. The list is updated
             in-place. If `None` (the default) then the
             ``_NetCDF4Dimid`` attribute will be assigned a value of
-            ``0``.
+            ``0``. Stored as an attribute in the `attrs` dictionary.
 
     """
 
@@ -484,20 +477,32 @@ class Variable(_Mixin):
     represented by a `DimensionScale` instance, and a CF data variable
     must represented by a `DataVariable` instance.
 
-    **Performance**
+    :Performance:
 
     A metadata variable's data array is derived from the lookup
     headers of the associated data variable, and so is always stored
     in memory.
 
-    **Interoperability**
+    :Interoperability:
 
-    This class is registered as a virtual subclass of
-    `pyfive.Dataset`, meaning that it implements the core abstract
-    methods required to safely mimic a native `pyfive.Dataset`
-    layout. Therefore runtime type-checking using
-    ``isinstance(variable_instance, pyfive.Dataset)`` will evaluate to
-    `True`.
+    This class follows the `pyfive.Dataset` API.
+
+    :Parameters:
+
+        name: `str` or `None`, optional
+            The variable name.
+
+        data: `np.ndarray` or `None`, optional
+            The data.
+
+        attrs: `dict` or `None`, optional
+            The variable attributes.
+
+        DIMENSION_LIST: `tuple` or `None`, optional
+            The dimension names for the data, e.g. ``()``,
+            ``(('time',),)``, ``(('latitude',),
+            ('longitude',))``. Stored as an attribute in the `attrs`
+            dictionary.
 
     """
 
@@ -508,24 +513,6 @@ class Variable(_Mixin):
         attrs: dict | None = None,
         DIMENSION_LIST: tuple | None = None,
     ):
-        """**Initialisation**
-
-        :Parameters:
-
-            name: `str` or `None`, optional
-                The variable name.
-
-            data: `np.ndarray` or `None`, optional
-                The data.
-
-            attrs: `dict` or `None`, optional
-                The variable attributes.
-
-            DIMENSION_LIST: `tuple` or `None`, optional
-                The dimension names for the data, e.g. ``()``,
-                ``(('time',),)``, ``(('latitude',), ('longitude',))``
-
-        """
         if attrs is None:
             attrs = {}
 
@@ -563,7 +550,7 @@ class DataVariable(Variable):
     or more two-dimensional chunks, each of which is described by
     metadata stored in a lookup header.
 
-    **Performance**
+    :Performance:
 
     Accessing the data array is lazy. The data array in the file is
     accessed on demand, and then only for the part of the data array
@@ -571,42 +558,25 @@ class DataVariable(Variable):
     2-d slices stored for each lookup header (see `get_parallelism`
     and `set_parallelism` methods).
 
-    **Interoperability**
+    :Interoperability:
 
-    This class is registered as a virtual subclass of
-    `pyfive.Dataset`, meaning that it implements the core abstract
-    methods required to safely mimic a native `pyfive.Dataset`
-    layout. Therefore runtime type-checking using
-    ``isinstance(data_variable_instance, pyfive.Dataset)`` will
-    evaluate to `True`.
-
-    **Initialisation**
+    This class follows the `pyfive.Dataset` API.
 
     :Parameters:
 
-        name: `str`
-            The name of the data variable, e.g.
-            ``'UM_m01s30i201_vn1100:'``.
+        name: `str` or `None`, optional
+            The variable name.
 
-        attrs: `dict`
-            The data variable attributes.
+        data: `np.ndarray` or `None`, optional
+            The data.
 
-        shape: `tuple` of `int`
-            The shape of the data array, e.g. ``(12, 19, 110, 106)``.
-
-        dtype: data-type, optional
-            The data type of the data array.
-
-        chunk_shape: `tuple` of `int`
-            The shape of each data chunk, e.g. ``(1, 1, 110, 106)``.
-
-        file: `File`
-            The parent `File` object.
+        attrs: `dict` or `None`, optional
+            The variable attributes.
 
         DIMENSION_LIST: `tuple` or `None`, optional
             The dimension names for the data, e.g. ``()``,
             ``(('time',),)``, ``(('latitude',),
-            ('longitude',))``. This are stored as an attribute in the
+            ('longitude',))``. Stored as an attribute in the
             `attrs` dictionary.
 
     """
@@ -618,24 +588,6 @@ class DataVariable(Variable):
         attrs: dict | None = None,
         DIMENSION_LIST: tuple | None = None,
     ):
-        """**Initialisation**
-
-        :Parameters:
-
-            name: `str` or `None`, optional
-                The variable name.
-
-            data: `np.ndarray` or `None`, optional
-                The data.
-
-            attrs: `dict` or `None`, optional
-                The variable attributes.
-
-            DIMENSION_LIST: `tuple` or `None`, optional
-                The dimension names for the data, e.g. ``()``,
-                ``(('time',),)``, ``(('latitude',), ('longitude',))``
-
-        """
         super().__init__(
             name=name, data=data, attrs=attrs, DIMENSION_LIST=DIMENSION_LIST
         )
