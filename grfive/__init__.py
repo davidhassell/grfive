@@ -8,3 +8,4 @@ GRIB is read with `earthkit`.
 """
 
 from .high_level import File
+from .variable import DataVariable, DimensionScale, Variable

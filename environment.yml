@@ -1,0 +1,23 @@
+---
+name: grfive
+channels:
+  - conda-forge
+  - nodefaults
+
+dependencies:
+  # core dependencies
+  - numpy >=2
+  - python >=3.11
+  - earthkit-data >=1.0.0
+  - pyproj
+  - cftime
+  - netCDF4
+  - fsspec
+  # testing
+  - dask
+  - pytest
+  - pytest-cov
+  - pytest-xdist
+  # documentation dependencies
+  - sphinx
+  - furo
