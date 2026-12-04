@@ -43,9 +43,26 @@ and a 7 by 12 latitude-longitude grid. This is read with `grfive` as
    :caption: Example
 
    >>> import grfive
-   >>> f = grfive.File('tuv_pl.grib')  # Open the dataset
-   >>> list(f)  # The names of the variables
-   ['level', 'latitude', 'longitude', 'bnds', 'member', 'forecast_reference_time', 'step', 'time', 'latitude_bnds', 'longitude_bnds', 't', 'u', 'v']
+   >>> g = grfive.File('tuv_pl.grib')  # Open the dataset
+   >>> g  # A one-line summary of the dataset
+   tuv_pl.grib: <grfive.File: 3 data variables, 10 metadata variables>
+   >>> print(g)  # A longer summary of the dataset
+   tuv_pl.grib: <grfive.File: 3 data variables, 10 metadata variables>
+       Data variables:
+           t: <grfive.DataVariable: t, shape=(6, 7, 12), dimensions=(level, latitude, longitude)>
+           u: <grfive.DataVariable: u, shape=(6, 7, 12), dimensions=(level, latitude, longitude)>
+           v: <grfive.DataVariable: v, shape=(6, 7, 12), dimensions=(level, latitude, longitude)>
+       Metadata variables:
+           level: <grfive.DimensionScale: level, shape=(6,)>
+           latitude: <grfive.DimensionScale: latitude, shape=(7,)>
+           longitude: <grfive.DimensionScale: longitude, shape=(12,)>
+           bnds: <grfive.DimensionScale: bnds, size=2>
+           member: <grfive.Variable: member, shape=(), dimensions=()>
+           forecast_reference_time: <grfive.Variable: forecast_reference_time, shape=(), dimensions=()>
+           step: <grfive.Variable: step, shape=(), dimensions=()>
+           time: <grfive.Variable: time, shape=(), dimensions=()>
+           latitude_bnds: <grfive.Variable: latitude_bnds, shape=(7, 2), dimensions=(latitude, bnds)>
+           longitude_bnds: <grfive.Variable: longitude_bnds, shape=(12, 2), dimensions=(longitude, bnds)>
    >>> t = f['t']
    >>> t
    <grfive.DataVariable: t, shape=(6, 7, 12), dimensions=(level, latitude, longitude)>
