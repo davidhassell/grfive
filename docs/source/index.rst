@@ -7,6 +7,7 @@
    introduction
    installation
    quickstart
+   cf_netcdf_structure
    xnetcdf
    grib
    api_reference
