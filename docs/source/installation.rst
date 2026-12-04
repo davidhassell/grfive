@@ -15,6 +15,12 @@ these are installed with `grfive`, which can be installed using
 
     $ pip install grfive
 
+A ``conda`` package is available from conda-forge:
+
+.. code-block:: console
+
+    $ conda install -c conda-forge grfive
+
 The library can also be imported directly from the `grfive` source
 root directory:
 
