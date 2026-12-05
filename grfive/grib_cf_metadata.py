@@ -7,10 +7,26 @@ import re
 import warnings
 import numpy as np
 
-from .grib_constants import (CF_CALENDAR, CF_CONVENTIONS, _HORIZONTAL_1D_BOUNDS_NAMES, _LATITUDE_LIKE_NAMES, _LEVEL_TYPE_NAMES, _NUMERIC_DTYPE_KINDS, _PRESSURE_UNITS, _VERTICAL_NAMES)
-from .grib_time import (_cf_unit_scale_seconds, _encode_cf_datetime, _encode_cf_timedelta, _is_cftime_datetime, _is_datetime_values, _is_timedelta_values)
+from .grib_constants import (
+    CF_CALENDAR,
+    CF_CONVENTIONS,
+    _HORIZONTAL_1D_BOUNDS_NAMES,
+    _LATITUDE_LIKE_NAMES,
+    _LEVEL_TYPE_NAMES,
+    _NUMERIC_DTYPE_KINDS,
+    _PRESSURE_UNITS,
+    _VERTICAL_NAMES,
+)
+from .grib_time import (
+    _cf_unit_scale_seconds,
+    _encode_cf_datetime,
+    _encode_cf_timedelta,
+    _is_cftime_datetime,
+    _is_datetime_values,
+    _is_timedelta_values,
+)
 from .netcdf_dataset import NetCDFDataset
-from .grib_utils import (_is_time_units, _unique_name)
+from .grib_utils import _is_time_units, _unique_name
 
 
 def _sanitize_nc_attrs(attrs):
@@ -289,8 +305,12 @@ def _add_valid_time(coord_vars, aux_vars):
         return
 
     t_dims = (*f_dims, *(d for d in s_dims if d not in f_dims))
-    f_shape = [f_arr.shape[f_dims.index(d)] if d in f_dims else 1 for d in t_dims]
-    s_shape = [s_arr.shape[s_dims.index(d)] if d in s_dims else 1 for d in t_dims]
+    f_shape = [
+        f_arr.shape[f_dims.index(d)] if d in f_dims else 1 for d in t_dims
+    ]
+    s_shape = [
+        s_arr.shape[s_dims.index(d)] if d in s_dims else 1 for d in t_dims
+    ]
     if [d for d in t_dims if d in s_dims] != list(s_dims):
         return
 
@@ -424,9 +444,13 @@ def _build_cell_bounds(
         signature = tuple(sorted(intervals.items()))
         groups.setdefault(signature, []).append(vname)
 
-    if any(groups) and ("step" in coord_vars or "step" in aux_vars or any(
-        t in coord_vars or t in aux_vars for t in ("valid_time", "time")
-    )):
+    if any(groups) and (
+        "step" in coord_vars
+        or "step" in aux_vars
+        or any(
+            t in coord_vars or t in aux_vars for t in ("valid_time", "time")
+        )
+    ):
         # The base coordinates serve the instantaneous variables if
         # there are any, otherwise the first pattern
         ordered = sorted(groups, key=lambda sig: bool(sig))
@@ -449,7 +473,9 @@ def _build_cell_bounds(
                 if i == 0:
                     targets[name] = name
                 else:
-                    src_container = coord_vars if name in coord_vars else aux_vars
+                    src_container = (
+                        coord_vars if name in coord_vars else aux_vars
+                    )
                     sdims, sarr, sattrs = src_container[name]
                     copy_attrs = {
                         k: v for k, v in sattrs.items() if k != "bounds"
@@ -533,9 +559,7 @@ def _build_cell_bounds(
                 # forecast reference time)
                 it = iter(tdims)
                 if all(d in it for d in sdims):
-                    shape = [
-                        new_dims[d] if d in sdims else 1 for d in tdims
-                    ]
+                    shape = [new_dims[d] if d in sdims else 1 for d in tdims]
                     dur_t = durations.reshape(shape) / t_scale
                     t_bnds = np.stack(
                         [tarr - dur_t, tarr + np.zeros_like(dur_t)], axis=-1
@@ -781,9 +805,7 @@ def _apply_cf_metadata(
                 dims_to_flip.add(cname)
 
         if dims_to_flip:
-            for aname, (adims, aarr, aattrs) in list(
-                cf_aux_vars.items()
-            ):
+            for aname, (adims, aarr, aattrs) in list(cf_aux_vars.items()):
                 flipped_arr = aarr
                 for ax, d in enumerate(adims):
                     if d in dims_to_flip:

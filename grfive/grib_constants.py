@@ -5,8 +5,6 @@ from __future__ import annotations
 import numpy as np
 
 
-
-
 CF_CONVENTIONS = "CF-1.13"
 
 CF_CALENDAR = "proleptic_gregorian"

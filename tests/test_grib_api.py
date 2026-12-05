@@ -210,9 +210,16 @@ def test_parse_options():
 def test_file_repr_str_dump(tuv):
     f = File(tuv)
 
-    assert repr(f).endswith("<grfive.File: 3 data variables, 10 metadata variables>")
+    assert repr(f).endswith(
+        "<grfive.File: 3 data variables, 10 metadata variables>"
+    )
     assert list(f.data_variables) == ["t", "u", "v"]
-    assert list(f.dimension_variables) == ["level", "latitude", "longitude", "bnds"]
+    assert list(f.dimension_variables) == [
+        "level",
+        "latitude",
+        "longitude",
+        "bnds",
+    ]
     assert set(f.data_variables) | set(f.metadata_variables) == set(f)
 
     s = str(f)

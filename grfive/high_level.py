@@ -137,7 +137,7 @@ class File(Mapping):
         from_source_options=None,
         profile_options=None,
         verbose=0,
-    ):      
+    ):
         if mode != "r":
             raise ValueError(
                 f"{self.__class__.__name__} only supports read-only mode='r'"

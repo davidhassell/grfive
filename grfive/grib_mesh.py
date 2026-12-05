@@ -80,7 +80,9 @@ def _read_icon_grid_file(path, ncells, uuid):
             )
 
         missing = [
-            n for n in ("vlon", "vlat", "vertex_of_cell") if n not in nc.variables
+            n
+            for n in ("vlon", "vlat", "vertex_of_cell")
+            if n not in nc.variables
         ]
         if missing:
             raise ValueError(

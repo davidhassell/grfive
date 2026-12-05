@@ -20,7 +20,9 @@ from grfive.grib_to_netcdf import (
 @pytest.mark.parametrize("squeeze", [True, False])
 def test_reduced_gaussian_grid_1d_horizontal(data_dir, squeeze):
     """A reduced Gaussian grid has a single 1-d horizontal axis."""
-    ds = ekd.from_source("file", str(data_dir / "lsm.N128.grib")).to_fieldlist()
+    ds = ekd.from_source(
+        "file", str(data_dir / "lsm.N128.grib")
+    ).to_fieldlist()
     expected = ds[0].to_numpy().reshape(-1)
     npts = expected.size
 
@@ -348,6 +350,7 @@ def test_compute_1d_spatial_bounds():
     noisy = np.arange(10.0) * 0.1 + np.array([1e-12, -1e-12] * 5)
     assert f("x", noisy) is not None
     assert f("x", np.array([0.0, 10.0, 20.01, 30.04])) is None
+
 
 def _horizontal_bounds_vars(spec):
     """Names of horizontal coordinates that have bounds."""

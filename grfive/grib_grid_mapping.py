@@ -6,10 +6,10 @@ import warnings
 
 import numpy as np
 
-from .grib_cf_metadata import (_build_cell_bounds)
+from .grib_cf_metadata import _build_cell_bounds
 from .grib_mesh import _apply_icon_mesh
 from .netcdf_dataset import NetCDFDataset
-from .grib_utils import (_field_meta, _unique_name, _grid_type)
+from .grib_utils import _field_meta, _unique_name, _grid_type
 
 
 _ROTATED_LL_GRID_MAPPING_NAME = "rotated_latitude_longitude"
@@ -140,18 +140,17 @@ def _replace_true_lat_lon_with_grid_mapping(
 
     """
     lat_dims = spec.aux_vars.get("latitude", ((),))[0]
-    if len(lat_dims) != 1 or lat_dims != spec.aux_vars.get(
-        "longitude", ((),)
-    )[0]:
+    if (
+        len(lat_dims) != 1
+        or lat_dims != spec.aux_vars.get("longitude", ((),))[0]
+    ):
         return spec
 
     removed = () if keep_lat_lon else ("latitude", "longitude")
     gm_name = _unique_name(
         gm_name, {*spec.coord_vars, *spec.aux_vars, *spec.data_vars}
     )
-    aux_vars = {
-        k: v for k, v in spec.aux_vars.items() if k not in removed
-    }
+    aux_vars = {k: v for k, v in spec.aux_vars.items() if k not in removed}
     aux_vars[gm_name] = ((), np.array(0, dtype="i4"), gm_attrs)
 
     data_vars = {}
@@ -504,10 +503,9 @@ def _apply_projected_grid_mapping(spec, field, derive_bounds=True):
     lon_dims = spec.aux_vars.get("longitude", ((),))[0]
     if len(lat_dims) == 2 and lat_dims == lon_dims:
         ydim, xdim = lat_dims
-    elif (
-        spec.coord_vars.get("latitude", ((),))[0] == ("latitude",)
-        and spec.coord_vars.get("longitude", ((),))[0] == ("longitude",)
-    ):
+    elif spec.coord_vars.get("latitude", ((),))[0] == (
+        "latitude",
+    ) and spec.coord_vars.get("longitude", ((),))[0] == ("longitude",):
         ydim, xdim = "y", "x"
         if {ydim, xdim} & {
             *spec.dimensions,
@@ -532,8 +530,9 @@ def _apply_projected_grid_mapping(spec, field, derive_bounds=True):
 
     def _rename(dims):
         """Return *dims* with the horizontal dimensions renamed."""
-        return tuple(rename.get(d, d) if (ydim, xdim) != lat_dims else d
-                     for d in dims)
+        return tuple(
+            rename.get(d, d) if (ydim, xdim) != lat_dims else d for d in dims
+        )
 
     y, x = coords
     gm_name = _unique_name(
@@ -594,8 +593,10 @@ def _apply_projected_grid_mapping(spec, field, derive_bounds=True):
         data_vars[k] = (d, v, a)
 
     dimensions, bnds_vars, _ = _build_cell_bounds(
-        {rename.get(d, d) if (ydim, xdim) != lat_dims else d: n
-         for d, n in spec.dimensions.items()},
+        {
+            rename.get(d, d) if (ydim, xdim) != lat_dims else d: n
+            for d, n in spec.dimensions.items()
+        },
         coord_vars,
         aux_vars,
         None,
@@ -809,8 +810,7 @@ def _apply_grid_mapping(
 
     rename = {ydim: "grid_latitude", xdim: "grid_longitude"}
     if any(
-        n in spec.dimensions or n in spec.coord_vars
-        for n in rename.values()
+        n in spec.dimensions or n in spec.coord_vars for n in rename.values()
     ):
         return spec
 
@@ -857,7 +857,8 @@ def _apply_grid_mapping(
             a["grid_mapping"] = gm_name
 
         coords = [
-            c for c in a.get("coordinates", "").split()
+            c
+            for c in a.get("coordinates", "").split()
             if c not in ("latitude", "longitude")
         ]
         if coords:

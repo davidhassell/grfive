@@ -406,7 +406,7 @@ class DimensionScale(_Mixin):
     This class follows the `pyfive.Dataset` API.
 
     :Parameters:
-    
+
         name: `str` or `None`, optional
             The dimension name.
 

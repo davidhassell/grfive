@@ -6,7 +6,7 @@ import datetime
 import math
 import numpy as np
 
-from .grib_constants import (CF_CALENDAR, NC_FILL_DOUBLE, NC_FILL_INT64)
+from .grib_constants import CF_CALENDAR, NC_FILL_DOUBLE, NC_FILL_INT64
 
 
 def _is_cftime_datetime(x):

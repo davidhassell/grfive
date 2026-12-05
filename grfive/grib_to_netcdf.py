@@ -87,6 +87,7 @@ import io
 import math
 import os
 import threading
+from typing import Any
 import uuid
 import weakref
 from functools import lru_cache
@@ -129,7 +130,9 @@ from .grib_utils import (  # noqa: F401
 )
 
 
-_LOCK_REGISTRY = weakref.WeakValueDictionary()
+_LOCK_REGISTRY: weakref.WeakValueDictionary[Any, Any] = (
+    weakref.WeakValueDictionary()
+)
 
 _LOCK_REGISTRY_GUARD = threading.Lock()
 
@@ -812,7 +815,8 @@ class LazyTensorArray:
         )
         n_field = min(self.ndim, len(field_shape))
         n_outer = self.ndim - n_field
-        return (1,) * n_outer + field_shape[len(field_shape) - n_field :]
+        start = len(field_shape) - n_field
+        return (1,) * n_outer + field_shape[start:]
 
     def with_squeezed_axis(self, axis):
         """Return a new `LazyTensorArray` view with squeezed *axis*.
@@ -940,8 +944,7 @@ class LazyTensorArray:
 
         if any(k is None for k in key):
             raise IndexError(
-                "numpy.newaxis (None) is not supported when indexing "
-                f"{self!r}"
+                f"numpy.newaxis (None) is not supported when indexing {self!r}"
             )
 
         n_ellipsis = sum(k is Ellipsis for k in key)
@@ -951,7 +954,8 @@ class LazyTensorArray:
         if n_ellipsis:
             idx = next(i for i, k in enumerate(key) if k is Ellipsis)
             n_missing = self.ndim - (len(key) - 1)
-            key = key[:idx] + (slice(None),) * n_missing + key[idx + 1 :]
+            after = idx + 1
+            key = key[:idx] + (slice(None),) * n_missing + key[after:]
 
         if len(key) > self.ndim:
             raise IndexError(
@@ -990,9 +994,7 @@ class LazyTensorArray:
 
                     k = np.flatnonzero(k)
                 elif k.dtype.kind in "iu":
-                    if k.size and (
-                        k.min() < -dim_size or k.max() >= dim_size
-                    ):
+                    if k.size and (k.min() < -dim_size or k.max() >= dim_size):
                         raise IndexError(
                             f"index array for axis {axis} has values out "
                             f"of bounds for size {dim_size}"
@@ -1724,8 +1726,8 @@ def _get_dataset_builder_cls():
                         )
 
                     if vname in var_step_intervals:
-                        var_step_intervals[new_vname] = (
-                            var_step_intervals.pop(vname)
+                        var_step_intervals[new_vname] = var_step_intervals.pop(
+                            vname
                         )
 
             dedup_aux_vars = {}
@@ -1882,9 +1884,7 @@ def _layer_dimension_to_depth(spec):
         return spec
 
     layers = {}
-    for _, data, _ in (
-        v for v in spec.data_vars.values() if dim in v[0]
-    ):
+    for _, data, _ in (v for v in spec.data_vars.values() if dim in v[0]):
         for field in data.tensor.source:
             bounds = _layer_bounds(field)
             top = int(_field_meta(field, dim))

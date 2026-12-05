@@ -30,9 +30,7 @@ def test_ensemble_example_matches_fields(data_dir):
 
         # The member coordinate is the GRIB ensemble numbers
         numbers = sorted({int(f.metadata("number")) for f in ds})
-        np.testing.assert_array_equal(
-            spec.coord_vars["member"][1], numbers
-        )
+        np.testing.assert_array_equal(spec.coord_vars["member"][1], numbers)
 
 
 def test_variable_and_global_attributes(data_dir):
@@ -53,9 +51,7 @@ def test_variable_and_global_attributes(data_dir):
         assert level["axis"] == "Z"
 
 
-@pytest.mark.parametrize(
-    "calendar", ["proleptic_gregorian", "365_day"]
-)
+@pytest.mark.parametrize("calendar", ["proleptic_gregorian", "365_day"])
 def test_calendar_changes_time_values(data_dir, write_grib, calendar):
     """The calendar option sets the calendar used to encode times."""
     import cftime
@@ -101,8 +97,7 @@ def test_calendar_changes_numeric_time_values(data_dir, write_grib):
     # 2020 has a 29 February in one calendar, but not the other
     for name in ("forecast_reference_time", "time"):
         assert (
-            values["proleptic_gregorian"][name] - values["365_day"][name]
-            == 1
+            values["proleptic_gregorian"][name] - values["365_day"][name] == 1
         )
 
 
@@ -255,9 +250,7 @@ def test_grib_hybrid_level_has_no_hybrid_standard_name(data_dir, write_grib):
 
 def test_grib_single_height_gets_scalar_coordinate(data_dir):
     """2 metre fields get a scalar height coordinate."""
-    with grib_to_netcdf_dataset(
-        str(data_dir / "lambert_12x10.grib1")
-    ) as spec:
+    with grib_to_netcdf_dataset(str(data_dir / "lambert_12x10.grib1")) as spec:
         _, _, attrs = spec.data_vars["2t"]
         assert "height" in attrs["coordinates"].split()
         dims, value, hattrs = spec.aux_vars["height"]
