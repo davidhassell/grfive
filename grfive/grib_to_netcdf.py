@@ -2284,7 +2284,7 @@ def _name_coordinates_after_standard_names(spec):
     return spec
 
 
-_MAPPING_KEYS = (
+_CF_MAPPING_KEYS = (
     "calendar",
     "decreasing_atmos_pressure",
     "squeeze",
@@ -2319,15 +2319,15 @@ def _options_section(options, name):
     return dict(options)
 
 
-def _parse_options(mapping, from_source_options, profile_options):
+def _parse_options(cf_mapping, from_source_options, profile_options):
     """Validate and split the options of `grib_to_netcdf_dataset`.
 
     The inputs are never modified.
 
     :Parameters:
 
-        mapping: `dict` or `None`
-            The mapping options.
+        cf_mapping: `dict` or `None`
+            The CF mapping options.
 
         from_source_options: `dict` or `None`
             The `earthkit.data.from_source` options.
@@ -2338,26 +2338,26 @@ def _parse_options(mapping, from_source_options, profile_options):
     :Returns:
 
         `tuple`
-            The mapping options (with defaults), the source type, the
-            keywords for the source, the profile, and the keywords for
-            the profile.
+            The CF mapping options (with defaults), the source type,
+            the keywords for the source, the profile, and the keywords
+            for the profile.
 
     """
-    mapping = _options_section(mapping, "mapping")
-    unknown = sorted(set(mapping).difference(_MAPPING_KEYS), key=str)
+    cf_mapping = _options_section(cf_mapping, "cf_mapping")
+    unknown = sorted(set(cf_mapping).difference(_CF_MAPPING_KEYS), key=str)
     if unknown:
         raise ValueError(
-            f"Invalid mapping key(s) {unknown}. Valid keys are "
-            f"{_MAPPING_KEYS}"
+            f"Invalid CF mapping key(s) {unknown}. Valid keys are "
+            f"{_CF_MAPPING_KEYS}"
         )
 
-    mapping = {
+    cf_mapping = {
         "calendar": CF_CALENDAR,
         "decreasing_atmos_pressure": True,
         "squeeze": True,
         "unstructured_grid_file": None,
         "derive_bounds": True,
-        **mapping,
+        **cf_mapping,
     }
 
     source = _options_section(from_source_options, "from_source_options")
@@ -2371,15 +2371,15 @@ def _parse_options(mapping, from_source_options, profile_options):
     profile_name = profile.pop("name", "auto")
     if "squeeze" in profile:
         raise ValueError(
-            "Set 'squeeze' in the mapping options, not in profile_options"
+            "Set 'squeeze' in the CF mapping options, not in profile_options"
         )
 
-    return mapping, source_type, source, profile_name, profile
+    return cf_mapping, source_type, source, profile_name, profile
 
 
 def grib_to_netcdf_dataset(
     ds,
-    mapping=None,
+    cf_mapping=None,
     from_source_options=None,
     profile_options=None,
 ):
@@ -2402,7 +2402,7 @@ def grib_to_netcdf_dataset(
             `earthkit.data.FieldList`/``Source``, or a sequence of
             ``Field`` objects.
 
-        mapping: `dict`, optional
+        cf_mapping: `dict`, optional
             Options for the mapping to CF. Valid keys are:
 
             * ``'calendar'``: `str`, default
@@ -2477,9 +2477,9 @@ def grib_to_netcdf_dataset(
             ``allow_holes=True``, ``rename_dims=...``, or
             ``add_earthkit_attrs=True``, which defaults to False
             here). ``'squeeze'`` can't be set here, but in
-            *mapping*. A profile name or object may be given instead
-            of a dictionary. Setting to `None` (the default) is
-            equivalent to providing an empty dictionary.
+            *cf_mapping*. A profile name or object may be given
+            instead of a dictionary. Setting to `None` (the default)
+            is equivalent to providing an empty dictionary.
 
     :Returns:
 
@@ -2538,7 +2538,7 @@ def grib_to_netcdf_dataset(
       ``values`` dimension, with latitude and longitude as auxiliary
       coordinates. Data on unstructured ICON grids also get a UGRID
       mesh topology, if the ICON grid file is provided (see
-      *mapping*).
+      *cf_mapping*).
 
     * Sets a ``_FillValue``, and returns missing points as that value
       instead of NaN.
@@ -2546,7 +2546,7 @@ def grib_to_netcdf_dataset(
     :Examples:
 
     >>> with grib_to_netcdf_dataset(
-    ...     "tuv_pl.grib", mapping={"squeeze": True}
+    ...     "tuv_pl.grib", cf_mapping={"squeeze": True}
     ... ) as spec:
     ...     spec.dimensions
     ...     t_dims, t_lazy, t_attrs = spec.data_vars["t"]
@@ -2554,21 +2554,21 @@ def grib_to_netcdf_dataset(
 
     """
     (
-        mapping,
+        cf_mapping,
         source_type,
         source_kwargs,
         profile,
         profile_kwargs,
-    ) = _parse_options(mapping, from_source_options, profile_options)
-    calendar = mapping["calendar"]
-    decreasing_atmos_pressure = mapping["decreasing_atmos_pressure"]
+    ) = _parse_options(cf_mapping, from_source_options, profile_options)
+    calendar = cf_mapping["calendar"]
+    decreasing_atmos_pressure = cf_mapping["decreasing_atmos_pressure"]
 
     ds = _as_fieldlist(
         ds, source_type=source_type, source_kwargs=source_kwargs
     )
 
     profile_kwargs.setdefault("add_earthkit_attrs", False)
-    profile_kwargs["squeeze"] = mapping["squeeze"]
+    profile_kwargs["squeeze"] = cf_mapping["squeeze"]
 
     lock = _get_source_lock(ds)
     with lock:
@@ -2613,7 +2613,7 @@ def grib_to_netcdf_dataset(
         calendar=calendar,
         decreasing_atmos_pressure=decreasing_atmos_pressure,
         horizontal_bounds=(
-            mapping["derive_bounds"]
+            cf_mapping["derive_bounds"]
             and _grid_type(ds[0]) in _MIDPOINT_BOUNDS_GRID_TYPES
         ),
     )
@@ -2623,6 +2623,6 @@ def grib_to_netcdf_dataset(
     return _apply_grid_mapping(
         spec,
         ds,
-        unstructured_grid_file=mapping["unstructured_grid_file"],
-        derive_bounds=mapping["derive_bounds"],
+        unstructured_grid_file=cf_mapping["unstructured_grid_file"],
+        derive_bounds=cf_mapping["derive_bounds"],
     )

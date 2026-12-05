@@ -80,12 +80,12 @@ def test_file_rejects_bad_arguments(tuv):
 
 def test_file_options_take_effect(tuv):
     """The sectioned options change the file that is made."""
-    with File(tuv, mapping={"decreasing_atmos_pressure": False}) as f:
+    with File(tuv, cf_mapping={"decreasing_atmos_pressure": False}) as f:
         np.testing.assert_array_equal(
             f["level"][...], [300, 400, 500, 700, 850, 1000]
         )
 
-    with File(tuv, mapping={"squeeze": False}) as f:
+    with File(tuv, cf_mapping={"squeeze": False}) as f:
         assert f["t"].shape == (1, 1, 1, 6, 7, 12)
         assert f["t"].dimensions[:3] == (
             "member",
@@ -93,7 +93,7 @@ def test_file_options_take_effect(tuv):
             "step",
         )
 
-    with File(tuv, mapping={"calendar": "365_day"}) as f:
+    with File(tuv, cf_mapping={"calendar": "365_day"}) as f:
         assert f["time"].attrs["calendar"] == "365_day"
 
 

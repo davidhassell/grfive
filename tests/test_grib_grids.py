@@ -24,7 +24,7 @@ def test_reduced_gaussian_grid_1d_horizontal(data_dir, squeeze):
     expected = ds[0].to_numpy().reshape(-1)
     npts = expected.size
 
-    with grib_to_netcdf_dataset(ds, mapping={"squeeze": squeeze}) as spec:
+    with grib_to_netcdf_dataset(ds, cf_mapping={"squeeze": squeeze}) as spec:
         dims, lazy, _ = spec.data_vars["lsm"]
         assert isinstance(lazy, LazyTensorArray)
         assert dims[-1] == "values"
@@ -370,7 +370,7 @@ def test_derive_bounds_option(data_dir):
     ):
         path = str(data_dir / name)
         on = grib_to_netcdf_dataset(path)
-        off = grib_to_netcdf_dataset(path, mapping={"derive_bounds": False})
+        off = grib_to_netcdf_dataset(path, cf_mapping={"derive_bounds": False})
         assert _horizontal_bounds_vars(on), name
         assert not _horizontal_bounds_vars(off), name
 

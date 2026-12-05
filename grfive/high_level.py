@@ -47,7 +47,7 @@ class File(Mapping):
         mode: `str`
             The data access mode. Only ``'r'`` (read-only) is allowed.
 
-        mapping: `dict`, optional
+        cf_mapping: `dict`, optional
             Options for the mapping to CF. Valid keys are:
 
             * ``'calendar'``: `str`, default
@@ -116,9 +116,9 @@ class File(Mapping):
             ``rename_dims=...``, ``extra_dims=...`` or
             ``add_earthkit_attrs=True`` (which defaults to False
             here). ``'squeeze'`` can't be set here, but in
-            *mapping*. A profile name or object may be given instead
-            of a dictionary. Setting to `None` (the default) is
-            equivalent to providing an empty dictionary.
+            *cf_mapping*. A profile name or object may be given
+            instead of a dictionary. Setting to `None` (the default)
+            is equivalent to providing an empty dictionary.
 
         verbose: `int`, optional
             Set the verbosity. If *verbose* is ``0`` there is no
@@ -133,7 +133,7 @@ class File(Mapping):
         self,
         filename,
         mode="r",
-        mapping=None,
+        cf_mapping=None,
         from_source_options=None,
         profile_options=None,
         verbose=0,
@@ -152,7 +152,7 @@ class File(Mapping):
                 self.filename = "<file-like>"
 
         options = {
-            "mapping": mapping,
+            "cf_mapping": cf_mapping,
             "from_source_options": from_source_options,
             "profile_options": profile_options,
         }

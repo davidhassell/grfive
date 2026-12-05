@@ -67,7 +67,7 @@ def test_calendar_changes_time_values(data_dir, write_grib, calendar):
         [[("dataDate", 20200301), ("dataTime", 0), ("stepRange", "6")]],
     )
     with grib_to_netcdf_dataset(
-        str(path), mapping={"calendar": calendar}
+        str(path), cf_mapping={"calendar": calendar}
     ) as spec:
         for name, hour in (("forecast_reference_time", 0), ("time", 6)):
             _, value, attrs = spec.aux_vars[name]
@@ -91,7 +91,7 @@ def test_calendar_changes_numeric_time_values(data_dir, write_grib):
     values = {}
     for calendar in ("proleptic_gregorian", "365_day"):
         with grib_to_netcdf_dataset(
-            str(path), mapping={"calendar": calendar}
+            str(path), cf_mapping={"calendar": calendar}
         ) as spec:
             values[calendar] = {
                 n: float(np.ravel(spec.aux_vars[n][1])[0])

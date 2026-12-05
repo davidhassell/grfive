@@ -92,7 +92,7 @@ def test_lazy_tensor_array_t_matches_individual_fields(
 
     with grib_to_netcdf_dataset(
         ds,
-        mapping={"decreasing_atmos_pressure": decreasing_atmos_pressure},
+        cf_mapping={"decreasing_atmos_pressure": decreasing_atmos_pressure},
     ) as spec:
         t_dims, t_lazy, _ = spec.data_vars["t"]
         assert isinstance(t_lazy, LazyTensorArray)
@@ -301,7 +301,7 @@ def test_lazy_tensor_array_indexing_flipped_axis(data_dir):
     """Indexing a pressure axis that was reversed gives the right values."""
     ds = ekd.from_source("file", str(data_dir / "tuv_pl.grib")).to_fieldlist()
     with grib_to_netcdf_dataset(
-        ds, mapping={"decreasing_atmos_pressure": True}
+        ds, cf_mapping={"decreasing_atmos_pressure": True}
     ) as spec:
         flipped = [
             a
@@ -337,7 +337,7 @@ def test_lazy_tensor_array_chunks_are_message_aligned(
     field_shape = tuple(ds[0].shape)
     with grib_to_netcdf_dataset(
         ds,
-        mapping={
+        cf_mapping={
             "squeeze": squeeze,
             "decreasing_atmos_pressure": decreasing_atmos_pressure,
         },
