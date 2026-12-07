@@ -96,3 +96,8 @@ Limitations
 
 * Some horizontal grids are only partly described, or need extra
   files. See :ref:`Horizontal-grids`.
+
+* GRIB2 messages that contain more than one field (repeated data
+  sections) are not supported. Such messages are rare, and are
+  expected to be read as only their first field, or not at all. Files
+  with one field per message are unaffected.
