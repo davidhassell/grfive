@@ -47,52 +47,61 @@ class File(Mapping):
         mode: `str`
             The data access mode. Only ``'r'`` (read-only) is allowed.
 
-        cf_mapping: `dict`, optional
+        cf_mapping: `dict` or `None`, optional
             Options for the mapping to CF. Valid keys are:
 
-            * ``'calendar'``: `str`, default
-              ``'proleptic_gregorian'``.  CF calendar name used when
-              encoding datetime coordinates into numeric ``'<unit>
-              since YYYY-01-01'`` values. Non-default calendars use
-              `cftime` for conversion.
+            * ``'calendar'``: `str`
 
-            * ``'decreasing_atmos_pressure'``: `bool`, default True.
-              If True, 1-d atmospheric pressure coordinates that are
-              strictly increasing (e.g. ``300 -> 1000`` hPa) are
-              reversed to decreasing order (surface-to-top, ``1000 ->
-              300`` hPa), and all variables sharing that dimension are
-              flipped lazily along the corresponding axis.
+              The CF calendar name used when encoding datetime
+              coordinates into numeric ``'<unit> since YYYY-01-01'``
+              values. Non-default calendars use `cftime` for
+              conversion. By default ``'proleptic_gregorian'`` is
+              assumed.
 
-            * ``'squeeze'``: `bool` or `None`, default True. If True
-              then drop size 1, non-horizontal dimensions (such as
-              ``forecast_reference_time``, ``step``, ``level`` or
-              ``member``) from the data variables' data arrays, and
-              keep their coordinates as scalars. If False then keep
-              them in the data arrays. If `None`, resolves to False
-              for the ``'earthkit'`` profile and True otherwise.
+            * ``'decreasing_atmos_pressure'``: `bool`
 
-            * ``'derive_bounds'``: `bool`, default True. If True then
-              cell bounds are derived for equally spaced 1-d
-              horizontal coordinates (including projection and
-              rotated-pole coordinates), as the mid-points between
-              neighbouring points. GRIB defines grid points, not
-              cells, so these bounds are an assumption. If False then
-              no such bounds are created. Time and vertical bounds are
-              described by the GRIB metadata, and are not affected.
+              If True (the default) then 1-d atmospheric pressure
+              coordinates that are strictly increasing (e.g. ``300 ->
+              1000`` hPa) are reversed to decreasing order
+              (surface-to-top, ``1000 -> 300`` hPa), and all variables
+              sharing that dimension are flipped lazily along the
+              corresponding axis.
 
-            * ``'icon_grid_file'``: `str`, path-like or
-              `None`, default `None`. For data on an unstructured ICON
-              grid, the ICON horizontal grid file (netCDF) that has
-              the same ``uuidOfHGrid`` as the GRIB. The GRIB only
-              gives the cell centres, so the file is needed to create
-              the UGRID mesh topology (node coordinates and face to
-              node connectivity), which defines the cells. If it is
-              not given then a warning is issued, and only the cell
-              centre latitudes and longitudes are created. It is
-              ignored for other grids.
+            * ``'squeeze'``: `bool` or `None`
 
-            Setting to `None` (the default) is equivalent to providing
-            an empty dictionary.
+              If True (the default) then drop size 1, non-horizontal
+              dimensions (such as ``forecast_reference_time``,
+              ``step``, ``level`` or ``member``) from the data
+              variables' data arrays, and keep their coordinates as
+              scalars. If False then keep them in the data arrays. If
+              `None`, resolves to False for the ``'earthkit'`` profile
+              and True otherwise.
+
+            * ``'derive_bounds'``: `bool`
+
+              If True (the default) then cell bounds are derived for
+              equally spaced 1-d horizontal coordinates (including
+              projection and rotated-pole coordinates), as the
+              mid-points between neighbouring points. GRIB defines
+              grid points, not cells, so these bounds are an
+              assumption. If False then no such bounds are
+              created. Time and vertical bounds are described by the
+              GRIB metadata, and are not affected.
+
+            * ``'icon_grid_file'``: `str` or path-like
+
+              For data on an unstructured ICON grid, the ICON
+              horizontal grid file (netCDF) that has the same
+              ``uuidOfHGrid`` as the GRIB. The GRIB only gives the
+              cell centres, so the file is needed to create the UGRID
+              mesh topology (node coordinates and face to node
+              connectivity), which defines the cells. If it is not
+              given then a warning is issued, and only the cell centre
+              latitudes and longitudes are created. It is ignored for
+              other grids.
+
+            Setting to *cf_mapping* to `None` (the default) is
+            equivalent to providing an empty dictionary.
 
         from_source_options: `dict`, optional
             Options for `earthkit.data.from_source`. The special key
@@ -102,7 +111,7 @@ class File(Mapping):
             as keyword arguments. Setting to `None` (the default) is
             equivalent to providing an empty dictionary.
 
-        profile_options: `dict`, `str` or `Profile`, optional
+        profile_options: `dict` or `str` or `Profile`, optional
             Options for the `earthkit.data` profile. The special key
             ``'name'`` is the profile name or object (e.g.
             ``'auto'``, ``'grib'``, ``'mars'``, or ``'earthkit'``)
@@ -117,8 +126,10 @@ class File(Mapping):
             ``add_earthkit_attrs=True`` (which defaults to False
             here). ``'squeeze'`` can't be set here, but in
             *cf_mapping*. A profile name or object may be given
-            instead of a dictionary. Setting to `None` (the default)
-            is equivalent to providing an empty dictionary.
+            instead of a dictionary, as shorthand for
+            ``{'name': profile_options}``, e.g. ``'grib'`` is
+            equivalent to ``{'name': 'grib'}``. Setting to `None` (the
+            default) is equivalent to providing an empty dictionary.
 
         verbose: `int`, optional
             Set the verbosity. If *verbose* is ``0`` there is no
