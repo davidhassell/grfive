@@ -15,7 +15,8 @@ copyright = f"{datetime.date.today().year}, grfive Development Team"
 author = "grfive Development Team"
 
 # The release number of the installed package, without any development
-# or local version suffix (e.g. "0.4.0" from "0.4.0.dev5+g1a2b3c4.d2026")
+# or local version suffix (e.g. "0.4.0" from
+# "0.4.0.dev5+g1a2b3c4.d2026")
 version = re.match(r"\d+(\.\d+)*", _package_version("grfive")).group()
 release = version
 
@@ -29,7 +30,8 @@ extensions = [
     "sphinx.ext.extlinks",
 ]
 
-# Tell Intersphinx where to find the documentation mappings for other libraries
+# Tell Intersphinx where to find the documentation mappings for other
+# libraries
 intersphinx_mapping = {
     "python": ("https://docs.python.org/3", None),
     "numpy": ("https://numpy.org/doc/stable/", None),
@@ -57,7 +59,8 @@ html_toc_object_entries_type = "domain"
 
 html_theme_options = {
     "sidebar_hide_name": False,
-    # This prevents Furo from aggressively hiding collapsed child components
+    # This prevents Furo froqm aggressively hiding collapsed child
+    # components
     "navigation_with_keys": True,
 }
 
