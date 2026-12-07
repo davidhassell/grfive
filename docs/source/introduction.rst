@@ -5,11 +5,10 @@ Overview
 --------
 
 `grfive` is a Python open source library for representing `GRIB
-<https://confluence.ecmwf.int/display/UDOC/GRIB>`_ datasets with
-`CF-netCDF <https://cfconventions.org/>`_cd ..
-structures that follow the
-API of `pyfive <https://pyfive.readthedocs.io>`_, an HDF5 reader.  It
-is named to match `pyfive` and `umfive
+<https://library.wmo.int/idurl/4/35625>`_ datasets with `CF-netCDF
+<https://cfconventions.org/>`_ structures that follow the API of
+`pyfive <https://pyfive.readthedocs.io>`_, an HDF5 reader.  It is
+named to match `pyfive <https://pyfive.readthedocs.io>`_ and `umfive
 <https://umfive.readthedocs.io>`_, and has no connection with a "GRIB
 edition 5".
 
@@ -89,11 +88,11 @@ Limitations
   metadata to build CF from.
 
 * A soil layer whose message has no lower bound (``bottomLevel``
-  missing) gets no depth coordinate or bounds, and its variable has
-  no depth in its ``coordinates`` attribute. This happens in GRIB1
-  ECMWF data for the deepest layer (e.g. 100-289 cm), whose bound
-  does not fit in GRIB1. It is deliberate: a CF coordinate variable
-  can not contain missing values.
+  missing) gets no depth coordinate or bounds, and its variable has no
+  depth in its ``coordinates`` attribute. This happens in GRIB1 ECMWF
+  data for the deepest layer (e.g. 100-289 cm), whose bound does not
+  fit in GRIB1. It is deliberate: a CF coordinate variable can not
+  contain missing values.
 
 * Some horizontal grids are only partly described, or need extra
   files. See :ref:`Horizontal-grids`.
