@@ -134,7 +134,7 @@ class File(Mapping):
         verbose: `int`, optional
             Set the verbosity. If *verbose* is ``0`` there is no
             verbose output, and more output is produced for
-            progressively larger values of *verbose*. Values of ``1``
+            progressively larger values of *verbose*. Values of ``5``
             and higher (or the value ``-1``) produce the same
             maximally verbose output.
 
@@ -170,11 +170,6 @@ class File(Mapping):
         self.options = options
 
         d = grib_to_netcdf_dataset(filename, **options)
-
-        if verbose > 0 or verbose == -1:
-            import pprint
-
-            pprint.pprint(d)
 
         self.mode = mode
         self.parent = None
@@ -226,6 +221,18 @@ class File(Mapping):
 
         self._all_variables = all_variables
         self._data_variable_names = data_variable_names
+
+        # Verbosity
+        if verbose == 1:
+            print(repr(self))
+        elif verbose == 2:
+            print(self)
+        elif verbose == 3:
+            self.dump()
+        elif verbose == 4:
+            self.dump(metadata=True)
+        elif verbose >= 5 or verbose == -1:
+            self.dump(data=True)
 
     def __enter__(self):
         """Enter the runtime context for this file.
