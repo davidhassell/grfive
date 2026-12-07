@@ -1234,7 +1234,7 @@ def _get_dataset_builder_cls():
     # `earthkit.data.xr_engine.builder` to prevent C++ library
     # initialisation order conflicts with `pyproj`.
     try:
-        import eckit  # noqa: #401
+        import eckit  # noqa: F401
     except ImportError:
         pass
 
