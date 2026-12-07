@@ -245,9 +245,12 @@ def _with_icon_centres(ds, grid_file):
 
     `earthkit` finds the centres of an unstructured grid with eckit-geo,
     which not every ecCodes installation has, and only knows the cell
-    centres. If it can't find them, or the data are on the vertices or
-    edges of the mesh, then the coordinates are read from the ICON grid
-    file instead. Otherwise *ds* is returned unchanged.
+    centres. If an ICON grid file is provided then it is always used
+    in preference to `earthkit`, and its coordinates for the cells,
+    vertices or edges (as appropriate) become the geography of the
+    fields. Otherwise *ds* is returned unchanged, unless the grid file
+    has no cells, vertices or edges that match the data, in which case
+    `earthkit`'s centres are kept if it has them.
 
     :Parameters:
 
@@ -300,7 +303,9 @@ def _with_icon_centres(ds, grid_file):
             f"not the cells, and the {location} coordinates are read "
             f"from the ICON grid file {grid_file!r}"
         )
-    elif has_eckit:
+    elif location is None and has_eckit:
+        # The file doesn't match the data, so keep earthkit's centres
+        # (the mesh will then be incomplete, with a warning)
         return ds
 
     import earthkit.data as ekd

@@ -80,10 +80,11 @@ cells as the GRIB data, or its cell vertex indices are out of range,
 then a warning is issued and the connectivity is omitted, but the cell
 centres and mesh nodes are kept.
 
-`earthkit` needs an ecCodes built with eckit-geo support (and the
-``eckit`` package) to look up the centres. If that is not available,
-then the cell centres are read from the grid file instead, so the grid
-file is then required.
+A grid file that is provided is always used in preference to the
+centres that `earthkit` looks up, so the coordinates come from the
+grid file. `earthkit` needs an ecCodes built with eckit-geo support
+(and the ``eckit`` package) to look up the centres. If that is not
+available, then the grid file is required.
 
 Without the grid file a warning is issued, and the data have only the
 cell centre latitudes and longitudes. That is enough for many
