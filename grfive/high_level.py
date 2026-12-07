@@ -126,10 +126,10 @@ class File(Mapping):
             ``add_earthkit_attrs=True`` (which defaults to False
             here). ``'squeeze'`` can't be set here, but in
             *cf_mapping*. A profile name or object may be given
-            instead of a dictionary, as shorthand for
-            ``{'name': profile_options}``, e.g. ``'grib'`` is
-            equivalent to ``{'name': 'grib'}``. Setting to `None` (the
-            default) is equivalent to providing an empty dictionary.
+            instead of a dictionary, as shorthand for ``{'name':
+            profile_options}``, e.g. ``'grib'`` is equivalent to
+            ``{'name': 'grib'}``. Setting to `None` (the default) is
+            equivalent to providing an empty dictionary.
 
         verbose: `int`, optional
             Set the verbosity. If *verbose* is ``0`` there is no
