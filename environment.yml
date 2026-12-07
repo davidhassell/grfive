@@ -8,11 +8,11 @@ dependencies:
   # core dependencies
   - numpy >=2
   - python >=3.11
-  - earthkit-data >=1.0.0
-  - pyproj
-  - cftime
-  - netCDF4
-  - fsspec
+  - earthkit-data >=1.0.0,<2
+  - pyproj >=3.6.0
+  - cftime >=1.6.0
+  - netCDF4 >=1.6.0
+  - fsspec >=2023.1.0
   # testing
   - dask
   - pytest

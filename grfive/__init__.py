@@ -7,5 +7,18 @@ is read with `earthkit`.
 
 """
 
+from importlib.metadata import PackageNotFoundError, version
+
 from .high_level import File
 from .variable import DataVariable, DimensionScale, Variable
+
+__date__ = "2026-12-07"
+
+try:
+    __version__ = version("grfive")
+except PackageNotFoundError as exc:
+    msg = (
+        "grfive package not found, please run `pip install -e .` before "
+        "importing the package."
+    )
+    raise PackageNotFoundError(msg) from exc
