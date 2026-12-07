@@ -184,7 +184,7 @@ def test_parse_options():
             "calendar": "365_day",
             "decreasing_atmos_pressure": True,
             "squeeze": False,
-            "unstructured_grid_file": None,
+            "icon_grid_file": None,
             "derive_bounds": True,
         },
         "file",

@@ -74,8 +74,8 @@ def _unique_name(name, used):
 
         `str`
             ``name`` if not already present in ``used``, otherwise
-            ``"<name>_<n>"`` for the smallest positive integer ``n``
-            not in ``used``.
+            ``"name_n"`` for the smallest positive integer ``n`` not
+            in ``used``.
 
     """
     if name not in used:

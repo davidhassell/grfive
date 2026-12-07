@@ -96,7 +96,7 @@ from urllib.request import url2pathname
 
 import numpy as np
 
-from .grib_constants import (  # noqa: F401
+from .grib_constants import (
     CF_CALENDAR,
     CF_CONVENTIONS,
     NC_FILL_DOUBLE,
@@ -110,18 +110,19 @@ from .grib_constants import (  # noqa: F401
     _STANDARD_NAMES_AS_VARIABLE_NAMES,
     _VERTICAL_NAMES,
 )
-from .grib_grid_mapping import (  # noqa: F401
+from .grib_grid_mapping import (
     _apply_grid_mapping,
     _projected_grid_definition,
 )
-from .grib_cf_metadata import (  # noqa: F401
+from .grib_cf_metadata import (
     _apply_cf_metadata,
     _build_cell_bounds,
     _compute_1d_spatial_bounds,
 )
 from .grib_time import _is_datetime_values, _is_timedelta_values
-from .netcdf_dataset import NetCDFDataset  # noqa: F401
-from .grib_utils import (  # noqa: F401
+from .netcdf_dataset import NetCDFDataset
+from .grib_mesh import _with_icon_cell_centres
+from .grib_utils import (
     _default_fill_value,
     _field_meta,
     _grid_type,
@@ -2288,7 +2289,7 @@ _CF_MAPPING_KEYS = (
     "calendar",
     "decreasing_atmos_pressure",
     "squeeze",
-    "unstructured_grid_file",
+    "icon_grid_file",
     "derive_bounds",
 )
 
@@ -2355,7 +2356,7 @@ def _parse_options(cf_mapping, from_source_options, profile_options):
         "calendar": CF_CALENDAR,
         "decreasing_atmos_pressure": True,
         "squeeze": True,
-        "unstructured_grid_file": None,
+        "icon_grid_file": None,
         "derive_bounds": True,
         **cf_mapping,
     }
@@ -2441,7 +2442,7 @@ def grib_to_netcdf_dataset(
               bounds are described by the GRIB metadata, and are not
               affected.
 
-            * ``'unstructured_grid_file'``: `str`, path-like or
+            * ``'icon_grid_file'``: `str`, path-like or
               `None`, default `None`. For data on an unstructured ICON
               grid, the ICON horizontal grid file (netCDF) that has
               the same ``uuidOfHGrid`` as the GRIB. The GRIB only
@@ -2571,6 +2572,11 @@ def grib_to_netcdf_dataset(
     profile_kwargs["squeeze"] = cf_mapping["squeeze"]
 
     lock = _get_source_lock(ds)
+    icon_ds = _with_icon_cell_centres(ds, cf_mapping["icon_grid_file"])
+    if icon_ds is not ds:
+        icon_ds._grfive_lock = lock
+        ds = icon_ds
+
     with lock:
         builder_cls = _get_dataset_builder_cls()
         try:
@@ -2623,6 +2629,6 @@ def grib_to_netcdf_dataset(
     return _apply_grid_mapping(
         spec,
         ds,
-        unstructured_grid_file=cf_mapping["unstructured_grid_file"],
+        icon_grid_file=cf_mapping["icon_grid_file"],
         derive_bounds=cf_mapping["derive_bounds"],
     )

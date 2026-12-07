@@ -517,8 +517,27 @@ def icon_grid_file(tmp_path):
         # ICON stores the vertices of each cell as (nv, cell), 1-based
         faces = nc.createVariable("vertex_of_cell", "i4", ("nv", "cell"))
         faces[:] = np.array([[1, 1, 2, 1], [2, 3, 3, 2], [3, 4, 4, 4]])
+        for name, values in (
+            ("clon", [60, 180, -60, 0]),
+            ("clat", [-40, -40, -40, 40]),
+        ):
+            var = nc.createVariable(name, "f8", ("cell",))
+            var.units = "radian"
+            var[:] = np.deg2rad(values)
 
     return path
+
+
+def test_icon_cell_centres_from_grid_file(icon_grid_file):
+    """Cell centres are read from an ICON grid file, in degrees."""
+    from grfive.grib_mesh import _read_icon_cell_centres
+
+    lat, lon = _read_icon_cell_centres(icon_grid_file, 4, _ICON_UUID)
+    np.testing.assert_allclose(lat, [-40, -40, -40, 40])
+    np.testing.assert_allclose(lon, [60, 180, -60, 0])
+
+    with pytest.raises(ValueError, match="cells"):
+        _read_icon_cell_centres(icon_grid_file, 5, _ICON_UUID)
 
 
 def test_icon_mesh_from_grid_file(icon_grid_file):
@@ -537,6 +556,8 @@ def test_icon_mesh_from_grid_file(icon_grid_file):
     assert mesh[2]["node_coordinates"] == "mesh_node_x mesh_node_y"
     assert mesh[2]["face_node_connectivity"] == "mesh_face_nodes"
     assert mesh[2]["face_coordinates"] == "longitude latitude"
+    assert mesh[2]["grid_file"] == "icon_grid.nc"
+    assert mesh[2]["uuidOfHGrid"] == _ICON_UUID.replace("-", "").upper()
 
     # Nodes are in degrees, not radians
     x, y = spec.aux_vars["mesh_node_x"], spec.aux_vars["mesh_node_y"]
@@ -576,8 +597,14 @@ def test_icon_mesh_wrong_grid_file(icon_grid_file):
     spec = _icon_spec()
     spec.dimensions["values"] = 5
     spec.aux_vars["latitude"] = (("values",), np.zeros(5), {})
-    with pytest.raises(ValueError, match="4 cells"):
-        _apply_icon_mesh(spec, _IconField(_ICON_UUID), icon_grid_file)
+    # Wrong cell count: warn and drop only the connectivity
+    with pytest.warns(UserWarning, match="4 cells, but the GRIB data have 5"):
+        out = _apply_icon_mesh(spec, _IconField(_ICON_UUID), icon_grid_file)
+
+    assert "face_node_connectivity" not in out.aux_vars["mesh"][2]
+    assert "mesh_face_nodes" not in out.aux_vars
+    assert "mesh_nv" not in out.dimensions
+    assert "mesh_node_x" in out.aux_vars
 
 
 def test_icon_mesh_without_grid_file_warns():

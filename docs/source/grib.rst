@@ -71,18 +71,23 @@ mesh they are, and `earthkit` only knows the cell centres of ICON
 grids. The registry has the cell centres only: the cell vertices,
 which a UGRID mesh topology needs, are only in the ICON horizontal grid
 file for that ``uuidOfHGrid``, which has to be provided with the
-``unstructured_grid_file`` mapping option:
+``icon_grid_file`` mapping option:
 
 .. code-block:: python
 
    >>> g = grfive.File(
    ...     "icon.grib2",
-   ...     mapping={"unstructured_grid_file": "icon_grid_0026_R03B07_G.nc"},
+   ...     mapping={"icon_grid_file": "icon_grid_0026_R03B07_G.nc"},
    ... )
 
 The data then have ``mesh`` and ``location="face"`` attributes, and a
 ``mesh`` topology variable defines the nodes and the connectivity of
 each cell. The grid file is checked against the GRIB's ``uuidOfHGrid``.
+
+`earthkit` needs an ecCodes built with eckit-geo support (and the
+``eckit`` package) to look up the centres. If that is not available,
+then the cell centres are read from the grid file instead, so the
+grid file is then required.
 
 Without the grid file a warning is issued, and the data have only the
 cell centre latitudes and longitudes. That is enough for many

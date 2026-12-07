@@ -80,7 +80,7 @@ class File(Mapping):
               no such bounds are created. Time and vertical bounds are
               described by the GRIB metadata, and are not affected.
 
-            * ``'unstructured_grid_file'``: `str`, path-like or
+            * ``'icon_grid_file'``: `str`, path-like or
               `None`, default `None`. For data on an unstructured ICON
               grid, the ICON horizontal grid file (netCDF) that has
               the same ``uuidOfHGrid`` as the GRIB. The GRIB only
