@@ -8,7 +8,7 @@
    installation
    quickstart
    cf_netcdf_structure
-   grib
+   horizontal_grids
    xnetcdf
    api_reference
    changelog

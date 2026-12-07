@@ -14,6 +14,28 @@ objects).
 The examples in this section use the `tuv_pl.grib` dataset (`download
 <https://raw.githubusercontent.com/NCAS-CMS/grfive/main/tests/data/tuv_pl.grib>`_).
 
+.. _CF-metadata:
+
+CF metadata
+-----------
+
+GRIB edition 1 and 2 datasets are read with `earthkit-data
+<https://earthkit-data.readthedocs.io>`_. The fields of a GRIB dataset
+are combined into N-d variables, and described with CF metadata, so
+that the result is a netCDF-view of the GRIB. The coordinates, bounds,
+cell methods, grid mappings, valid time and time encoding are created
+by `grfive` from the GRIB metadata, so that they follow the CF
+conventions as far as possible. Coordinates and bounds are not
+guessed, with one exception: GRIB defines grid points, not cells, so
+the cell bounds of equally spaced 1-d horizontal coordinates are
+assumed to be the mid-points between neighbouring points (latitude
+bounds are clipped to the poles). No bounds are created for unequally
+spaced coordinates, and the ``derive_bounds`` mapping option can be set
+to `False` to omit the assumed bounds altogether. Time and vertical
+bounds are described by the GRIB metadata, and are always created.
+
+Horizontal grids are described in :ref:`Horizontal-grids`.
+
 .. _CF-attributes:
 
 CF attributes
@@ -42,7 +64,7 @@ CF attribute       CF variable/global usage
 ``units``          Data, Coordinate, Auxiliary coordinate
 =================  ========================================================
 
-See :ref:`GRIB` for details of how these are derived.
+See :ref:`CF-metadata` for details of how these are derived.
 
 .. _GRIB-attributes:
 
@@ -77,8 +99,10 @@ dataset definitions:
 - Raw bytes, or an open binary stream, such as a `io.BufferedReader`
   instance.
 
-- An `earthkit.data.FieldList` or ``Source``, or a sequence of
-  ``Field`` objects.
+- An `earthkit.data.FieldList` or `earthkit.data.Source` (such as the
+  result of `earthkit.data.from_source`), or a sequence of
+  `earthkit.data.Field` objects (the fields of a
+  `earthkit.data.FieldList`).
 
 .. code-block:: python
    :caption: Example
@@ -89,6 +113,33 @@ dataset definitions:
    tuv_pl.grib: <grfive.File: 3 data variables, 10 metadata variables>
    >>> g.filename
    'tuv_pl.grib'
+
+.. _Options:
+
+Dataset options
+^^^^^^^^^^^^^^^
+
+Options for reading GRIB are provided with the ``mapping``,
+``from_source_options`` and ``profile_options`` parameters of
+`grfive.File`. These are, respectively, the options for the mapping to
+CF (``mapping``), for `earthkit.data.from_source`
+(``from_source_options``), and for the `earthkit.data` xarray engine
+profile that decides which GRIB keys define the dimensions
+(``profile_options``). For example:
+
+.. code-block:: python
+   :caption: Example
+
+   >>> g = grfive.File(
+   ...     "era5.grib",
+   ...     mapping={"calendar": "365_day"},
+   ...     profile_options={"name": "mars", "extra_dims": ["step"]},
+   ... )
+
+See `grfive.File` for all of the options.
+
+When `xnetcdf` opens a GRIB dataset, the same options are provided by
+its ``earthkit_options`` parameter. See :ref:`Use-with-xnetcdf`.
 
 Dataset indexing
 ^^^^^^^^^^^^^^^^

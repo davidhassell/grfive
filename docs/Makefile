@@ -1,8 +1,9 @@
 # Makefile for Sphinx documentation
 #
 
-# You can set these variables from the command line.
-SPHINXOPTS    =
+# You can set these variables from the command line. Warnings are
+# errors (-W), as on Read the Docs.
+SPHINXOPTS    = -W
 SPHINXBUILD   = sphinx-build
 SPHINXPROJ    = grfive
 SOURCEDIR     = source

@@ -177,8 +177,8 @@ coordinates, are given when the dataset is opened:
         mapping={'calendar': '365_day', 'derive_bounds': False},
     )
 
-See `grfive.File` for all of the options, and :ref:`GRIB` for the
-details of the conversion.
+See `grfive.File` for all of the options, and :ref:`CF-metadata` for
+the details of the conversion.
 
 ----
 

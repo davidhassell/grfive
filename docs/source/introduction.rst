@@ -26,7 +26,7 @@ into variables, with `earthkit-data
 the equivalent CF-netCDF metadata (standard names, units, long names
 and horizontal coordinates). `grfive` uses these, with many additional
 GRIB keys, to complete the CF interpretation from which the netCDF
-view is built. See :ref:`GRIB` for details.
+view is built. See :ref:`CF-metadata` for details.
 
 Variable data are read lazily, and lazy reads from the same GRIB
 source are thread-safe.
@@ -81,3 +81,19 @@ data variables with supporting metadata variables.
           [288.56417847, 296.56417847, 288.56417847]])
    >>> g['level'][...]
    array([1000,  850,  700,  500,  400,  300])
+
+Limitations
+-----------
+
+* GRIB1 is supported on a best-effort basis, since it has less
+  metadata to build CF from.
+
+* A soil layer whose message has no lower bound (``bottomLevel``
+  missing) gets no depth coordinate or bounds, and its variable has
+  no depth in its ``coordinates`` attribute. This happens in GRIB1
+  ECMWF data for the deepest layer (e.g. 100-289 cm), whose bound
+  does not fit in GRIB1. It is deliberate: a CF coordinate variable
+  can not contain missing values.
+
+* Some horizontal grids are only partly described, or need extra
+  files. See :ref:`Horizontal-grids`.

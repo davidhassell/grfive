@@ -44,17 +44,17 @@ The examples in this section use the `tuv_pl.grib` dataset (`download
            u: <xnetcdf.Variable: /u, shape=(6, 7, 12), dimensions=(/level, /latitude, /longitude)>
            v: <xnetcdf.Variable: /v, shape=(6, 7, 12), dimensions=(/level, /latitude, /longitude)>
 
-The `grfive.File` options can be set with the *earthkit_options*
-keyword of `xnetcdf.Dataset`, so that, for instance, the calendar of
-the time coordinates can be changed. See the `xnetcdf` documentation
-for details.
+The `grfive.File` options can be set with the *grfive_options* keyword
+of `xnetcdf.Dataset`, so that, for instance, the calendar of the time
+coordinates can be changed. See the `xnetcdf` documentation for
+details.
 
 .. code-block:: python
    :caption: Set a `grfive.File` option.
 
    >>> x = xnetcdf.Dataset(
    ...     'tuv_pl.grib',
-   ...     earthkit_options={'mapping': {'calendar': '365_day'}},
+   ...     grfive_options={'cf_mapping': {'calendar': '365_day'}},
    ... )
 
 .. code-block:: python
