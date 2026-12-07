@@ -72,7 +72,7 @@ def _check_icon_uuid(nc, path, uuid):
         )
 
 
-def _radians_to_degrees(var):
+def _read_degrees(var):
     """Read a coordinate variable in degrees.
 
     :Parameters:
@@ -186,8 +186,8 @@ def _read_icon_centres(path, npoints, uuid):
                 f"The ICON grid file {path!r} has no variable(s) {missing}"
             )
 
-        lat = _radians_to_degrees(nc[lat_name])
-        lon = _radians_to_degrees(nc[lon_name])
+        lat = _read_degrees(nc[lat_name])
+        lon = _read_degrees(nc[lon_name])
 
     if lat.shape != (npoints,) or lon.shape != (npoints,):
         raise ValueError(
@@ -387,7 +387,7 @@ def _read_icon_grid_file(path, npoints, uuid):
         if name in nc.variables:
             connectivity = np.ascontiguousarray(nc[name][...].T)
 
-        lon, lat = (_radians_to_degrees(nc[n]) for n in ("vlon", "vlat"))
+        lon, lat = (_read_degrees(nc[n]) for n in ("vlon", "vlat"))
         file_uuid = getattr(nc, "uuidOfHGrid", None)
 
     problem = None
