@@ -2,6 +2,8 @@
 CF grid mappings.
 """
 
+import warnings
+
 import earthkit.data as ekd
 import numpy as np
 import pytest
@@ -709,3 +711,64 @@ def test_icon_mesh_without_grid_file_warns():
         assert _apply_icon_mesh(spec, _IconField(_ICON_UUID), None) is spec
 
     assert "mesh" not in spec.aux_vars
+
+
+@pytest.mark.parametrize(
+    "location, size, mesh_location, connectivity",
+    [
+        ("cell", 37, "face", "face_node_connectivity"),
+        ("vertex", 27, "node", "face_node_connectivity"),
+        ("edge", 63, "edge", "edge_node_connectivity"),
+    ],
+)
+def test_icon_patch_end_to_end(
+    data_dir, location, size, mesh_location, connectivity
+):
+    """ICON data on cells, vertices or edges get the right mesh."""
+    import netCDF4
+
+    import grfive
+
+    grid_file = data_dir / "icon_patch_grid.nc"
+    with warnings.catch_warnings(record=True) as caught:
+        warnings.simplefilter("always")
+        g = grfive.File(
+            str(data_dir / f"icon_patch_{location}.grib2"),
+            cf_mapping={"icon_grid_file": str(grid_file)},
+        )
+        data = g["2t"][...]
+
+    # Only vertices and edges are warned about
+    messages = [str(w.message) for w in caught]
+    assert any(f"{location}s of the ICON grid" in m for m in messages) == (
+        location != "cell"
+    )
+
+    np.testing.assert_array_equal(data, np.arange(size))
+    var = g["2t"]
+    assert var.attrs["location"] == mesh_location
+    assert var.attrs["mesh"] == "mesh"
+
+    # The coordinates come from the grid file, in degrees
+    lon_name, lat_name = {
+        "cell": ("clon", "clat"),
+        "vertex": ("vlon", "vlat"),
+        "edge": ("elon", "elat"),
+    }[location]
+    with netCDF4.Dataset(grid_file) as nc:
+        np.testing.assert_allclose(
+            g["latitude"][...], np.rad2deg(nc[lat_name][...])
+        )
+        np.testing.assert_allclose(
+            g["longitude"][...], np.rad2deg(nc[lon_name][...])
+        )
+
+    mesh = g["mesh"].attrs
+    assert mesh["cf_role"] == "mesh_topology"
+    assert mesh["grid_file"] == "icon_patch_grid.nc"
+    assert connectivity in mesh
+    conn = g[mesh[connectivity]]
+    assert conn.attrs["start_index"] == 1
+    n_nodes = 27
+    assert conn[...].min() >= 1
+    assert conn[...].max() <= n_nodes
