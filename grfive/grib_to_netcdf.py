@@ -121,7 +121,7 @@ from .grib_cf_metadata import (
 )
 from .grib_time import _is_datetime_values, _is_timedelta_values
 from .netcdf_dataset import NetCDFDataset
-from .grib_mesh import _with_icon_cell_centres
+from .grib_mesh import _with_icon_centres
 from .grib_utils import (
     _default_fill_value,
     _field_meta,
@@ -2572,7 +2572,7 @@ def grib_to_netcdf_dataset(
     profile_kwargs["squeeze"] = cf_mapping["squeeze"]
 
     lock = _get_source_lock(ds)
-    icon_ds = _with_icon_cell_centres(ds, cf_mapping["icon_grid_file"])
+    icon_ds = _with_icon_centres(ds, cf_mapping["icon_grid_file"])
     if icon_ds is not ds:
         icon_ds._grfive_lock = lock
         ds = icon_ds

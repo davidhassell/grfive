@@ -92,16 +92,71 @@ def _radians_to_degrees(var):
     return values
 
 
-def _read_icon_cell_centres(path, ncells, uuid):
-    """Read the cell centre coordinates of an ICON grid file.
+# For each place that ICON data can be: the grid file's dimension and
+# the names of its longitude and latitude variables.
+_ICON_LOCATIONS = {
+    "cell": ("cell", "clon", "clat"),
+    "vertex": ("vertex", "vlon", "vlat"),
+    "edge": ("edge", "elon", "elat"),
+}
+
+
+def _icon_location(nc, npoints, path):
+    """Find where on the ICON mesh the GRIB data are.
+
+    The sizes of the cell, vertex and edge dimensions of an ICON grid
+    file are different (for a triangular mesh, there are about twice as
+    many cells as vertices and three times as many edges), so the
+    number of GRIB data points identifies the location.
+
+    :Parameters:
+
+        nc: `netCDF4.Dataset`
+            The open ICON grid file.
+
+        npoints: `int`
+            The number of horizontal points that the GRIB data have.
+
+        path: `str` or path-like
+            The ICON grid file, for messages.
+
+    :Returns:
+
+        `str` or `None`
+            ``'cell'``, ``'vertex'`` or ``'edge'``, or `None` if no
+            dimension of the grid file has *npoints* points.
+
+    :Raises:
+
+        `ValueError`
+            If more than one location has *npoints* points.
+
+    """
+    matches = [
+        location
+        for location, (dim, _, _) in _ICON_LOCATIONS.items()
+        if dim in nc.dimensions and nc.dimensions[dim].size == npoints
+    ]
+    if len(matches) > 1:
+        raise ValueError(
+            f"Can't tell where on the mesh the GRIB data are: the "
+            f"{' and '.join(matches)} dimensions of the ICON grid file "
+            f"{path!r} all have the same size as the data ({npoints})"
+        )
+
+    return matches[0] if matches else None
+
+
+def _read_icon_centres(path, npoints, uuid):
+    """Read the horizontal coordinates of ICON data from a grid file.
 
     :Parameters:
 
         path: `str` or path-like
             The ICON grid file (netCDF).
 
-        ncells: `int`
-            The number of cells that the GRIB data have.
+        npoints: `int`
+            The number of horizontal points that the GRIB data have.
 
         uuid: `str` or `None`
             The GRIB ``uuidOfHGrid``.
@@ -109,7 +164,11 @@ def _read_icon_cell_centres(path, ncells, uuid):
     :Returns:
 
         `tuple`
-            The cell centre latitudes and longitudes in degrees.
+            The location of the data on the mesh (``'cell'``,
+            ``'vertex'`` or ``'edge'``), and the latitudes and
+            longitudes in degrees of the points at that location.
+            The location is assumed to be ``'cell'`` if no dimension
+            of the grid file has the size of the data.
 
     """
     import netCDF4
@@ -118,22 +177,25 @@ def _read_icon_cell_centres(path, ncells, uuid):
         nc.set_auto_maskandscale(False)
         _check_icon_uuid(nc, path, uuid)
 
-        missing = [n for n in ("clon", "clat") if n not in nc.variables]
+        location = _icon_location(nc, npoints, path) or "cell"
+        _, lon_name, lat_name = _ICON_LOCATIONS[location]
+
+        missing = [n for n in (lon_name, lat_name) if n not in nc.variables]
         if missing:
             raise ValueError(
                 f"The ICON grid file {path!r} has no variable(s) {missing}"
             )
 
-        lat = _radians_to_degrees(nc["clat"])
-        lon = _radians_to_degrees(nc["clon"])
+        lat = _radians_to_degrees(nc[lat_name])
+        lon = _radians_to_degrees(nc[lon_name])
 
-    if lat.shape != (ncells,) or lon.shape != (ncells,):
+    if lat.shape != (npoints,) or lon.shape != (npoints,):
         raise ValueError(
-            f"The ICON grid file {path!r} has {lat.size} cells, "
-            f"but the GRIB data have {ncells}"
+            f"The ICON grid file {path!r} has {lat.size} {location}s, "
+            f"but the GRIB data have {npoints}"
         )
 
-    return lat, lon
+    return location, lat, lon
 
 
 def _icon_geography(lat, lon):
@@ -178,13 +240,14 @@ def _earthkit_has_unstructured_grids():
     )
 
 
-def _with_icon_cell_centres(ds, grid_file):
-    """Give GRIB fields on an ICON grid their cell centres.
+def _with_icon_centres(ds, grid_file):
+    """Give GRIB fields on an ICON grid their horizontal coordinates.
 
     `earthkit` finds the centres of an unstructured grid with eckit-geo,
-    which not every ecCodes installation has. If it can't, and an ICON
-    grid file is available, then the centres are read from the file
-    instead. Otherwise *ds* is returned unchanged.
+    which not every ecCodes installation has, and only knows the cell
+    centres. If it can't find them, or the data are on the vertices or
+    edges of the mesh, then the coordinates are read from the ICON grid
+    file instead. Otherwise *ds* is returned unchanged.
 
     :Parameters:
 
@@ -197,7 +260,7 @@ def _with_icon_cell_centres(ds, grid_file):
     :Returns:
 
         `earthkit.data.FieldList`
-            *ds* itself, or new fields with the file's cell centres as
+            *ds* itself, or new fields with the file's coordinates as
             their geography.
 
     :Raises:
@@ -209,11 +272,12 @@ def _with_icon_cell_centres(ds, grid_file):
     if not len(ds) or _field_meta(ds[0], "gridType") != "unstructured_grid":
         return ds
 
-    if _earthkit_has_unstructured_grids():
-        return ds
-
+    has_eckit = _earthkit_has_unstructured_grids()
+    uuid = _field_meta(ds[0], "uuidOfHGrid")
     if grid_file is None:
-        uuid = _field_meta(ds[0], "uuidOfHGrid")
+        if has_eckit:
+            return ds
+
         raise ValueError(
             "earthkit can't find the cell centres of the GRIB data's "
             "unstructured grid, because eckit-geo support is not "
@@ -224,13 +288,24 @@ def _with_icon_cell_centres(ds, grid_file):
             "centres can be read."
         )
 
+    import netCDF4
+
+    npoints = _field_meta(ds[0], "numberOfDataPoints")
+    with netCDF4.Dataset(os.fspath(grid_file), "r") as nc:
+        location = _icon_location(nc, npoints, grid_file)
+
+    if location in ("vertex", "edge"):
+        _warn_user(
+            f"The GRIB data are on the {location}s of the ICON grid, "
+            f"not the cells, and the {location} coordinates are read "
+            f"from the ICON grid file {grid_file!r}"
+        )
+    elif has_eckit:
+        return ds
+
     import earthkit.data as ekd
 
-    lat, lon = _read_icon_cell_centres(
-        grid_file,
-        _field_meta(ds[0], "numberOfDataPoints"),
-        _field_meta(ds[0], "uuidOfHGrid"),
-    )
+    _, lat, lon = _read_icon_centres(grid_file, npoints, uuid)
     from earthkit.data.field.handler.geography import (
         GeographyFieldComponentHandler,
     )
@@ -250,7 +325,7 @@ def _with_icon_cell_centres(ds, grid_file):
     return ekd.FieldList.from_fields(fields)
 
 
-def _read_icon_grid_file(path, ncells, uuid):
+def _read_icon_grid_file(path, npoints, uuid):
     """Read the mesh of an ICON horizontal grid file.
 
     :Parameters:
@@ -258,8 +333,8 @@ def _read_icon_grid_file(path, ncells, uuid):
         path: `str` or path-like
             The ICON grid file (netCDF).
 
-        ncells: `int`
-            The number of cells that the GRIB data have.
+        npoints: `int`
+            The number of horizontal points that the GRIB data have.
 
         uuid: `str` or `None`
             The GRIB ``uuidOfHGrid``, which is checked against the
@@ -267,12 +342,17 @@ def _read_icon_grid_file(path, ncells, uuid):
 
     :Returns:
 
-        `tuple`
-            The node longitudes and latitudes in degrees, the
-            ``(ncells, nv)`` array of 1-based node indices of each
-            cell, and the file's ``uuidOfHGrid`` (or `None`). If the
-            cell connectivity is unusable, a warning is issued and
-            the array is `None`.
+        `dict`
+            With keys ``'location'`` (where the data are on the mesh:
+            ``'cell'``, ``'vertex'`` or ``'edge'``; assumed to be
+            ``'cell'`` if no dimension of the grid file has the size
+            of the data), ``'lon'`` and ``'lat'`` (the node longitudes
+            and latitudes in degrees), ``'connectivity'`` and
+            ``'uuid'`` (the file's ``uuidOfHGrid``, or `None`). The
+            connectivity is the ``(n, nv)`` array of 1-based node
+            indices of each cell (for cell or vertex data) or edge
+            (for edge data), or `None`, with a warning, if it is
+            unusable.
 
     """
     import netCDF4
@@ -281,46 +361,61 @@ def _read_icon_grid_file(path, ncells, uuid):
         nc.set_auto_maskandscale(False)
 
         _check_icon_uuid(nc, path, uuid)
+        location = _icon_location(nc, npoints, path) or "cell"
 
-        missing = [
-            n
-            for n in ("vlon", "vlat", "vertex_of_cell")
-            if n not in nc.variables
-        ]
+        needed = ["vlon", "vlat"]
+        if location == "cell":
+            needed.append("vertex_of_cell")
+        elif location == "edge":
+            needed.append("edge_vertices")
+
+        missing = [n for n in needed if n not in nc.variables]
         if missing:
             raise ValueError(
                 f"The ICON grid file {path!r} has no variable(s) {missing}"
             )
 
-        # ICON stores the vertices of each cell as (nv, cell)
-        cells = np.ascontiguousarray(nc["vertex_of_cell"][...].T)
+        # ICON stores the vertices of each cell as (nv, cell), and of
+        # each edge as (2, edge)
+        connectivity = None
+        name = "edge_vertices" if location == "edge" else "vertex_of_cell"
+        if name in nc.variables:
+            connectivity = np.ascontiguousarray(nc[name][...].T)
 
-        nodes = []
-        for name in ("vlon", "vlat"):
-            nodes.append(_radians_to_degrees(nc[name]))
-
+        lon, lat = (_radians_to_degrees(nc[n]) for n in ("vlon", "vlat"))
         file_uuid = getattr(nc, "uuidOfHGrid", None)
 
-    lon, lat = nodes
     problem = None
-    if cells.shape[0] != ncells:
-        problem = (
-            f"has {cells.shape[0]} cells, but the GRIB data have {ncells}"
-        )
-    elif cells.size and (cells.min() < 1 or cells.max() > lon.size):
-        problem = "has cell vertex indices outside the range of its vertices"
+    if connectivity is not None:
+        if location == "cell" and connectivity.shape[0] != npoints:
+            problem = (
+                f"has {connectivity.shape[0]} cells, but the GRIB data "
+                f"have {npoints}"
+            )
+        elif connectivity.size and (
+            connectivity.min() < 1 or connectivity.max() > lon.size
+        ):
+            problem = (
+                "has cell vertex indices outside the range of its vertices"
+            )
 
     if problem:
         _warn_user(
             f"The ICON grid file {path!r} {problem}, so the mesh "
-            "face to node connectivity is omitted. The cell centre "
-            "coordinates are unaffected."
+            "connectivity is omitted. The horizontal coordinates are "
+            "unaffected."
         )
-        cells = None
-    else:
-        cells = cells.astype("i4")
+        connectivity = None
+    elif connectivity is not None:
+        connectivity = connectivity.astype("i4")
 
-    return lon, lat, cells, file_uuid
+    return {
+        "location": location,
+        "lon": lon,
+        "lat": lat,
+        "connectivity": connectivity,
+        "uuid": file_uuid,
+    }
 
 
 def _warn_no_grid_file(uuid):
@@ -352,14 +447,17 @@ def _warn_no_grid_file(uuid):
 def _apply_icon_mesh(spec, field, grid_file):
     """Add a UGRID mesh topology for data on an ICON grid.
 
-    The data are taken to be at the cell centres (faces) of the
-    triangular mesh. A ``mesh`` topology variable is created, with the
-    mesh node coordinates and the face to node connectivity read from
-    the ICON grid file (the connectivity is omitted, with a warning,
-    if it doesn't match the data), and with the grid file's name and
-    ``uuidOfHGrid`` as provenance attributes, and each variable on the grid gets ``mesh``
-    and ``location="face"`` attributes. The cell centre latitudes and
-    longitudes are kept as the face coordinates.
+    Where the data are on the mesh (the cells, vertices or edges) is
+    found from the number of data points, by comparing it with the
+    sizes of the dimensions of the ICON grid file. A ``mesh`` topology
+    variable is created, with the mesh node coordinates and the
+    connectivity read from the grid file (the connectivity is omitted,
+    with a warning, if it doesn't match the data), and with the grid
+    file's name and ``uuidOfHGrid`` as provenance attributes. Each
+    variable on the grid gets ``mesh`` and ``location`` attributes
+    (``"face"``, ``"node"`` or ``"edge"``). The latitudes and
+    longitudes of the data are kept as the coordinates of that
+    location.
 
     If no grid file is given then a warning is issued and *spec* is
     returned unchanged.
@@ -393,77 +491,87 @@ def _apply_icon_mesh(spec, field, grid_file):
         return spec
 
     (hdim,) = lat_dims
-    lon, lat, faces, file_uuid = _read_icon_grid_file(
-        grid_file, spec.dimensions[hdim], uuid
-    )
+    grid = _read_icon_grid_file(grid_file, spec.dimensions[hdim], uuid)
+    location, lon, lat = grid["location"], grid["lon"], grid["lat"]
+    connectivity = grid["connectivity"]
 
     used = {*spec.coord_vars, *spec.aux_vars, *spec.data_vars}
     mesh = _unique_name("mesh", used)
-    node_x = _unique_name(f"{mesh}_node_x", used)
-    node_y = _unique_name(f"{mesh}_node_y", used)
-    face_nodes = _unique_name(f"{mesh}_face_nodes", used)
-    node_dim = _unique_name(f"{mesh}_node", set(spec.dimensions))
+    kind = "edge" if location == "edge" else "face"
+    conn_name = _unique_name(f"{mesh}_{kind}_nodes", used)
     nv_dim = _unique_name(f"{mesh}_nv", set(spec.dimensions))
 
-    dimensions = {**spec.dimensions, node_dim: lon.size}
-    if faces is not None:
-        dimensions[nv_dim] = faces.shape[1]
-
+    dimensions = dict(spec.dimensions)
+    aux_vars = dict(spec.aux_vars)
+    aux_vars[mesh] = None  # Keep the mesh variable first
     mesh_attrs = {
         "cf_role": "mesh_topology",
         "long_name": "Topology of the ICON triangular mesh",
-        "topology_dimension": 2,
-        "node_coordinates": f"{node_x} {node_y}",
+        "topology_dimension": 1 if location == "edge" else 2,
     }
-    if faces is not None:
-        mesh_attrs["face_node_connectivity"] = face_nodes
 
-    mesh_attrs.update(
-        {
-            "face_dimension": hdim,
-            "face_coordinates": "longitude latitude",
-            "grid_file": os.path.basename(os.fspath(grid_file)),
-        }
-    )
-    uuid_attr = file_uuid or uuid
-    if uuid_attr:
-        mesh_attrs["uuidOfHGrid"] = str(uuid_attr)
-
-    aux_vars = dict(spec.aux_vars)
-    aux_vars[mesh] = ((), np.array(0, dtype="i4"), mesh_attrs)
-    aux_vars[node_x] = (
-        (node_dim,),
-        lon,
-        {
-            "standard_name": "longitude",
-            "long_name": "longitude of mesh nodes",
-            "units": "degrees_east",
-        },
-    )
-    aux_vars[node_y] = (
-        (node_dim,),
-        lat,
-        {
-            "standard_name": "latitude",
-            "long_name": "latitude of mesh nodes",
-            "units": "degrees_north",
-        },
-    )
-    if faces is not None:
-        aux_vars[face_nodes] = (
-            (hdim, nv_dim),
-            faces,
+    if location == "vertex":
+        # The data are on the nodes, so their coordinates are the nodes'
+        mesh_attrs["node_coordinates"] = "longitude latitude"
+        # The faces are the cells of the grid file
+        conn_dim = _unique_name(f"{mesh}_face", set(spec.dimensions))
+        if connectivity is not None:
+            dimensions[conn_dim] = connectivity.shape[0]
+    else:
+        node_dim = _unique_name(f"{mesh}_node", set(spec.dimensions))
+        node_x = _unique_name(f"{mesh}_node_x", used)
+        node_y = _unique_name(f"{mesh}_node_y", used)
+        dimensions[node_dim] = lon.size
+        mesh_attrs["node_coordinates"] = f"{node_x} {node_y}"
+        mesh_attrs[f"{kind}_coordinates"] = "longitude latitude"
+        conn_dim = hdim
+        aux_vars[node_x] = (
+            (node_dim,),
+            lon,
             {
-                "cf_role": "face_node_connectivity",
-                "long_name": "Maps each face to its nodes",
+                "standard_name": "longitude",
+                "long_name": "longitude of mesh nodes",
+                "units": "degrees_east",
+            },
+        )
+        aux_vars[node_y] = (
+            (node_dim,),
+            lat,
+            {
+                "standard_name": "latitude",
+                "long_name": "latitude of mesh nodes",
+                "units": "degrees_north",
+            },
+        )
+
+    if connectivity is not None:
+        dimensions[nv_dim] = connectivity.shape[1]
+        mesh_attrs[f"{kind}_node_connectivity"] = conn_name
+        mesh_attrs[f"{kind}_dimension"] = conn_dim
+        aux_vars[conn_name] = (
+            (conn_dim, nv_dim),
+            connectivity,
+            {
+                "cf_role": f"{kind}_node_connectivity",
+                "long_name": f"Maps each {kind} to its nodes",
                 "start_index": 1,
             },
         )
 
+    mesh_attrs["grid_file"] = os.path.basename(os.fspath(grid_file))
+    uuid_attr = grid["uuid"] or uuid
+    if uuid_attr:
+        mesh_attrs["uuidOfHGrid"] = str(uuid_attr)
+
+    aux_vars[mesh] = ((), np.array(0, dtype="i4"), mesh_attrs)
+
+    mesh_location = {"cell": "face", "vertex": "node", "edge": "edge"}[
+        location
+    ]
     data_vars = {}
     for name, (dims, data, attrs) in spec.data_vars.items():
         if hdim in dims:
-            attrs = {**attrs, "mesh": mesh, "location": "face"}
+            attrs = {**attrs, "mesh": mesh, "location": mesh_location}
 
         data_vars[name] = (dims, data, attrs)
 

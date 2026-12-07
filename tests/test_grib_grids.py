@@ -478,76 +478,129 @@ class _IconField:
 _ICON_UUID = "a27b8de6-18c4-11e4-820a-b5b098c6a5c0"
 
 
-def _icon_spec():
-    """Cell-centre data on a 4-cell grid, as the converter makes it."""
+def _icon_spec(n=6):
+    """Data on *n* horizontal points, as the converter makes it."""
     from grfive.netcdf_dataset import NetCDFDataset
 
     return NetCDFDataset(
-        dimensions={"values": 4},
+        dimensions={"values": n},
         coord_vars={},
         data_vars={
-            "2t": (("values",), np.arange(4.0), {"units": "K"}),
+            "2t": (("values",), np.arange(float(n)), {"units": "K"}),
             "scalar": ((), np.array(1.0), {}),
         },
         aux_vars={
-            "latitude": (("values",), np.zeros(4), {}),
-            "longitude": (("values",), np.zeros(4), {}),
+            "latitude": (("values",), np.zeros(n), {}),
+            "longitude": (("values",), np.zeros(n), {}),
         },
         global_attrs={},
     )
 
 
-@pytest.fixture
-def icon_grid_file(tmp_path):
-    """The smallest closed ICON grid: a tetrahedron."""
+def _write_icon_grid(path, cells, edges, vertices, faces, edge_vertices):
+    """Write a minimal ICON grid file."""
     import netCDF4
 
-    path = tmp_path / "icon_grid.nc"
+    def coord(nc, name, dim, values):
+        var = nc.createVariable(name, "f8", (dim,))
+        var.units = "radian"
+        var[:] = np.deg2rad(values)
+
     with netCDF4.Dataset(path, "w") as nc:
         nc.uuidOfHGrid = _ICON_UUID.replace("-", "").upper()
-        nc.createDimension("cell", 4)
-        nc.createDimension("vertex", 4)
+        nc.createDimension("cell", cells)
+        nc.createDimension("edge", edges)
+        nc.createDimension("vertex", vertices)
         nc.createDimension("nv", 3)
-        lon = nc.createVariable("vlon", "f8", ("vertex",))
-        lon.units = "radian"
-        lon[:] = np.deg2rad([0.0, 120.0, -120.0, 0.0])
-        lat = nc.createVariable("vlat", "f8", ("vertex",))
-        lat.units = "radian"
-        lat[:] = np.deg2rad([-19.5, -19.5, -19.5, 90.0])
-        # ICON stores the vertices of each cell as (nv, cell), 1-based
-        faces = nc.createVariable("vertex_of_cell", "i4", ("nv", "cell"))
-        faces[:] = np.array([[1, 1, 2, 1], [2, 3, 3, 2], [3, 4, 4, 4]])
-        for name, values in (
-            ("clon", [60, 180, -60, 0]),
-            ("clat", [-40, -40, -40, 40]),
-        ):
-            var = nc.createVariable(name, "f8", ("cell",))
-            var.units = "radian"
-            var[:] = np.deg2rad(values)
+        nc.createDimension("nc", 2)
+        coord(nc, "vlon", "vertex", np.arange(vertices) * 10.0)
+        coord(nc, "vlat", "vertex", np.arange(vertices) * 5.0)
+        coord(nc, "clon", "cell", np.arange(cells) * 20.0)
+        coord(nc, "clat", "cell", np.arange(cells) * 4.0)
+        coord(nc, "elon", "edge", np.arange(edges) * 30.0)
+        coord(nc, "elat", "edge", np.arange(edges) * 3.0)
+        # ICON stores the vertices of each cell as (nv, cell), and of
+        # each edge as (nc, edge), 1-based
+        var = nc.createVariable("vertex_of_cell", "i4", ("nv", "cell"))
+        var[:] = faces
+        var = nc.createVariable("edge_vertices", "i4", ("nc", "edge"))
+        var[:] = edge_vertices
 
+
+@pytest.fixture
+def icon_grid_file(tmp_path):
+    """A small closed ICON grid: a triangular bipyramid.
+
+    It has 5 vertices, 6 cells and 9 edges, so that the three sizes
+    are different.
+    """
+    path = tmp_path / "icon_grid.nc"
+    _write_icon_grid(
+        path,
+        cells=6,
+        edges=9,
+        vertices=5,
+        faces=np.array(
+            [[1, 1, 1, 2, 2, 2], [3, 4, 5, 4, 5, 3], [4, 5, 3, 3, 4, 5]]
+        ),
+        edge_vertices=np.array(
+            [[1, 1, 1, 2, 2, 2, 3, 4, 5], [3, 4, 5, 3, 4, 5, 4, 5, 3]]
+        ),
+    )
     return path
 
 
-def test_icon_cell_centres_from_grid_file(icon_grid_file):
-    """Cell centres are read from an ICON grid file, in degrees."""
-    from grfive.grib_mesh import _read_icon_cell_centres
+def test_icon_centres_from_grid_file(icon_grid_file):
+    """Coordinates are read from an ICON grid file, in degrees."""
+    from grfive.grib_mesh import _read_icon_centres
 
-    lat, lon = _read_icon_cell_centres(icon_grid_file, 4, _ICON_UUID)
-    np.testing.assert_allclose(lat, [-40, -40, -40, 40])
-    np.testing.assert_allclose(lon, [60, 180, -60, 0])
+    location, lat, lon = _read_icon_centres(icon_grid_file, 6, _ICON_UUID)
+    assert location == "cell"
+    np.testing.assert_allclose(lat, np.arange(6) * 4.0)
+    np.testing.assert_allclose(lon, np.arange(6) * 20.0)
 
+    location, lat, lon = _read_icon_centres(icon_grid_file, 5, _ICON_UUID)
+    assert location == "vertex"
+    np.testing.assert_allclose(lat, np.arange(5) * 5.0)
+
+    location, lat, lon = _read_icon_centres(icon_grid_file, 9, _ICON_UUID)
+    assert location == "edge"
+    np.testing.assert_allclose(lon, np.arange(9) * 30.0)
+
+    # Neither cells, vertices nor edges
     with pytest.raises(ValueError, match="cells"):
-        _read_icon_cell_centres(icon_grid_file, 5, _ICON_UUID)
+        _read_icon_centres(icon_grid_file, 7, _ICON_UUID)
+
+
+def test_icon_location_ambiguous(tmp_path):
+    """If the cells, vertices or edges have the same size, it's an error."""
+    from grfive.grib_mesh import _apply_icon_mesh, _read_icon_centres
+
+    # A tetrahedron has 4 cells and 4 vertices
+    path = tmp_path / "tetrahedron.nc"
+    _write_icon_grid(
+        path,
+        cells=4,
+        edges=6,
+        vertices=4,
+        faces=np.array([[1, 1, 2, 1], [2, 3, 3, 2], [3, 4, 4, 4]]),
+        edge_vertices=np.array([[1, 1, 1, 2, 2, 3], [2, 3, 4, 3, 4, 4]]),
+    )
+    with pytest.raises(ValueError, match="cell and vertex"):
+        _read_icon_centres(path, 4, _ICON_UUID)
+
+    with pytest.raises(ValueError, match="cell and vertex"):
+        _apply_icon_mesh(_icon_spec(4), _IconField(_ICON_UUID), path)
 
 
 def test_icon_mesh_from_grid_file(icon_grid_file):
-    """An ICON grid file makes a UGRID mesh topology."""
+    """Cell data on an ICON grid make a UGRID mesh topology."""
     from grfive.grib_mesh import _apply_icon_mesh
 
     spec = _apply_icon_mesh(
         _icon_spec(), _IconField(_ICON_UUID.replace("-", "")), icon_grid_file
     )
-    assert spec.dimensions == {"values": 4, "mesh_node": 4, "mesh_nv": 3}
+    assert spec.dimensions == {"values": 6, "mesh_node": 5, "mesh_nv": 3}
 
     mesh = spec.aux_vars["mesh"]
     assert mesh[0] == ()
@@ -555,6 +608,7 @@ def test_icon_mesh_from_grid_file(icon_grid_file):
     assert mesh[2]["topology_dimension"] == 2
     assert mesh[2]["node_coordinates"] == "mesh_node_x mesh_node_y"
     assert mesh[2]["face_node_connectivity"] == "mesh_face_nodes"
+    assert mesh[2]["face_dimension"] == "values"
     assert mesh[2]["face_coordinates"] == "longitude latitude"
     assert mesh[2]["grid_file"] == "icon_grid.nc"
     assert mesh[2]["uuidOfHGrid"] == _ICON_UUID.replace("-", "").upper()
@@ -564,17 +618,16 @@ def test_icon_mesh_from_grid_file(icon_grid_file):
     assert x[0] == y[0] == ("mesh_node",)
     assert x[2]["units"] == "degrees_east"
     assert y[2]["units"] == "degrees_north"
-    np.testing.assert_allclose(x[1], [0, 120, -120, 0])
-    np.testing.assert_allclose(y[1], [-19.5, -19.5, -19.5, 90])
+    np.testing.assert_allclose(x[1], np.arange(5) * 10.0)
+    np.testing.assert_allclose(y[1], np.arange(5) * 5.0)
 
     # Each cell has its own three nodes, as (cell, nv)
     dims, faces, attrs = spec.aux_vars["mesh_face_nodes"]
     assert dims == ("values", "mesh_nv")
     assert attrs["start_index"] == 1
     assert attrs["cf_role"] == "face_node_connectivity"
-    np.testing.assert_array_equal(
-        faces, [[1, 2, 3], [1, 3, 4], [2, 3, 4], [1, 2, 4]]
-    )
+    assert faces.shape == (6, 3)
+    np.testing.assert_array_equal(faces[0], [1, 3, 4])
 
     # Only variables on the cells are on the mesh
     assert spec.data_vars["2t"][2] == {
@@ -583,6 +636,47 @@ def test_icon_mesh_from_grid_file(icon_grid_file):
         "location": "face",
     }
     assert spec.data_vars["scalar"][2] == {}
+
+
+def test_icon_vertex_mesh_from_grid_file(icon_grid_file):
+    """Vertex data are at the nodes of the mesh, with the cells as faces."""
+    from grfive.grib_mesh import _apply_icon_mesh
+
+    spec = _apply_icon_mesh(
+        _icon_spec(5), _IconField(_ICON_UUID), icon_grid_file
+    )
+    assert spec.dimensions == {"values": 5, "mesh_face": 6, "mesh_nv": 3}
+
+    attrs = spec.aux_vars["mesh"][2]
+    assert attrs["node_coordinates"] == "longitude latitude"
+    assert attrs["face_node_connectivity"] == "mesh_face_nodes"
+    assert attrs["face_dimension"] == "mesh_face"
+    assert "mesh_node_x" not in spec.aux_vars
+    assert spec.aux_vars["mesh_face_nodes"][0] == ("mesh_face", "mesh_nv")
+    assert spec.data_vars["2t"][2]["location"] == "node"
+
+
+def test_icon_edge_mesh_from_grid_file(icon_grid_file):
+    """Edge data have an edge to node connectivity."""
+    from grfive.grib_mesh import _apply_icon_mesh
+
+    spec = _apply_icon_mesh(
+        _icon_spec(9), _IconField(_ICON_UUID), icon_grid_file
+    )
+    assert spec.dimensions == {"values": 9, "mesh_node": 5, "mesh_nv": 2}
+
+    attrs = spec.aux_vars["mesh"][2]
+    assert attrs["topology_dimension"] == 1
+    assert attrs["edge_node_connectivity"] == "mesh_edge_nodes"
+    assert attrs["edge_dimension"] == "values"
+    assert attrs["edge_coordinates"] == "longitude latitude"
+    assert "face_node_connectivity" not in attrs
+
+    dims, edges, cattrs = spec.aux_vars["mesh_edge_nodes"]
+    assert dims == ("values", "mesh_nv")
+    assert cattrs["cf_role"] == "edge_node_connectivity"
+    np.testing.assert_array_equal(edges[0], [1, 3])
+    assert spec.data_vars["2t"][2]["location"] == "edge"
 
 
 def test_icon_mesh_wrong_grid_file(icon_grid_file):
@@ -594,12 +688,11 @@ def test_icon_mesh_wrong_grid_file(icon_grid_file):
             _icon_spec(), _IconField("0123456789abcdef" * 2), icon_grid_file
         )
 
-    spec = _icon_spec()
-    spec.dimensions["values"] = 5
-    spec.aux_vars["latitude"] = (("values",), np.zeros(5), {})
     # Wrong cell count: warn and drop only the connectivity
-    with pytest.warns(UserWarning, match="4 cells, but the GRIB data have 5"):
-        out = _apply_icon_mesh(spec, _IconField(_ICON_UUID), icon_grid_file)
+    with pytest.warns(UserWarning, match="6 cells, but the GRIB data have 7"):
+        out = _apply_icon_mesh(
+            _icon_spec(7), _IconField(_ICON_UUID), icon_grid_file
+        )
 
     assert "face_node_connectivity" not in out.aux_vars["mesh"][2]
     assert "mesh_face_nodes" not in out.aux_vars
