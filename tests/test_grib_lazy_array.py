@@ -349,3 +349,15 @@ def test_lazy_tensor_array_chunks_are_message_aligned(
 
             # Size 1 dimensions are kept only when not squeezed
             assert (a.ndim == 3) is squeeze
+
+
+def test_source_lock_is_shared_when_attributes_cannot_be_set():
+    """One source gets one lock, even if it has no ``__dict__``."""
+    from grfive.grib_to_netcdf import _get_source_lock
+
+    class Source:
+        __slots__ = ("__weakref__",)
+
+    src = Source()
+    assert _get_source_lock(src) is _get_source_lock(src)
+    assert _get_source_lock(Source()) is not _get_source_lock(src)

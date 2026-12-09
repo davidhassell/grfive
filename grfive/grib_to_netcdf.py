@@ -138,6 +138,10 @@ _LOCK_REGISTRY: weakref.WeakValueDictionary[Any, Any] = (
 
 _LOCK_REGISTRY_GUARD = threading.Lock()
 
+_FALLBACK_LOCKS: weakref.WeakKeyDictionary[Any, Any] = (
+    weakref.WeakKeyDictionary()
+)
+
 
 class _DroppedFieldsError(ValueError):
     """The dimensions of a variable do not account for all its fields."""
@@ -248,7 +252,11 @@ def _get_source_lock(ds):
             try:
                 ds._grfive_lock = lock
             except AttributeError:
-                pass
+                # Can't set attributes, so use a weak registry
+                try:
+                    lock = _FALLBACK_LOCKS.setdefault(ds, lock)
+                except TypeError:
+                    pass
 
     return lock
 
@@ -2118,13 +2126,13 @@ def _apply_vertical_fixes(spec, ds):
             continue
 
         try:
-            first, last = tensor.source[0], tensor.source[-1]
-            vertical = [first.vertical, last.vertical]
+            fields = list(tensor.source)
+            vertical = [f.vertical for f in fields]
             cf = vertical[0].cf()
-            layers = [_layer_bounds(f) for f in (first, last)]
+            layers = [_layer_bounds(f) for f in fields]
             is_layer = layers[0] is not None
             levels = {v.level() for v in vertical}
-            is_single = layers[0] == layers[1] and not any(
+            is_single = all(x == layers[0] for x in layers) and not any(
                 v.parametric() for v in vertical
             )
             same_type = len({v.level_type() for v in vertical}) == 1
@@ -2194,15 +2202,25 @@ def _apply_vertical_fixes(spec, ds):
                 )
 
     # GRIB1 depths below the land surface
-    if len(ds) and _field_meta(ds[0], "edition") == 1:
-        for container in (spec.coord_vars, spec.aux_vars):
-            for cattrs in (a for _, _, a in container.values()):
-                if (
-                    cattrs.get("standard_name") == "depth"
-                    and cattrs.get("units") == "m"
-                    and "soil" in str(cattrs.get("long_name", ""))
-                ):
-                    cattrs["units"] = "cm"
+    soil_depths = [
+        cattrs
+        for container in (spec.coord_vars, spec.aux_vars)
+        for _, _, cattrs in container.values()
+        if cattrs.get("standard_name") == "depth"
+        and cattrs.get("units") == "m"
+        and "soil" in str(cattrs.get("long_name", ""))
+    ]
+    if soil_depths:
+        editions = {_field_meta(f, "edition") for f in ds}
+        if editions == {1}:
+            for cattrs in soil_depths:
+                cattrs["units"] = "cm"
+        elif 1 in editions:
+            _warn_user(
+                "The GRIB data mix GRIB1 and GRIB2 messages, so it is "
+                "not known whether the soil depths are in centimetres "
+                "(GRIB1) or metres (GRIB2). They are labelled as metres."
+            )
 
     return spec
 

@@ -9,8 +9,10 @@ import numpy as np
 import pytest
 
 from grfive.grib_cf_metadata import _sanitize_nc_attrs
+from grfive.netcdf_dataset import NetCDFDataset
 from grfive.grib_to_netcdf import (
     LazyTensorArray,
+    _apply_vertical_fixes,
     _extract_grib_cell_method_hints,
     _extract_grib_level_intervals,
     grib_to_netcdf_dataset,
@@ -584,3 +586,35 @@ def test_cell_method_hints_use_every_field():
         UserWarning, match="'tp'.*time cell methods.*point, sum"
     ):
         assert _extract_grib_cell_method_hints(mixed, "tp")[0] is None
+
+
+@pytest.mark.parametrize(
+    "editions, units, warns",
+    [((1, 1), "cm", False), ((2, 2), "m", False), ((1, 2), "m", True)],
+)
+def test_grib1_soil_depth_units_depend_on_all_fields(editions, units, warns):
+    """Soil depths are only relabelled cm if every field is GRIB1."""
+
+    class Fld:
+        def __init__(self, edition):
+            self.edition = edition
+
+        def get(self, key, default=None):
+            return self.edition if key == "edition" else default
+
+    attrs = {"standard_name": "depth", "units": "m", "long_name": "soil depth"}
+    spec = NetCDFDataset(
+        dimensions={"depth": 2},
+        coord_vars={"depth": (("depth",), np.array([1.0, 2.0]), attrs)},
+        data_vars={},
+        aux_vars={},
+        global_attrs={},
+    )
+    ds = [Fld(e) for e in editions]
+    if warns:
+        with pytest.warns(UserWarning, match="mix GRIB1 and GRIB2"):
+            _apply_vertical_fixes(spec, ds)
+    else:
+        _apply_vertical_fixes(spec, ds)
+
+    assert spec.coord_vars["depth"][2]["units"] == units
