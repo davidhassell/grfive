@@ -1027,7 +1027,7 @@ class LazyTensorArray:
 
             key: `int`, `slice`, `Ellipsis`, array_like, or `tuple`
                 Indexing expression relative to the exposed
-                (squeezed/flipped) view. Integers and integer arrays
+                (squeezed/flipped) view. Integers and 1-d integer arrays
                 may be negative. Boolean arrays must be 1-d and span a
                 whole axis. ``None`` is not supported.  Multiple array
                 indices are applied independently to their own axes
@@ -1072,6 +1072,12 @@ class LazyTensorArray:
 
         norm_exposed = []
         for axis, (k, dim_size) in enumerate(zip(key, self.shape)):
+            if isinstance(k, bool):
+                raise IndexError(
+                    "only integers, slices, Ellipsis, and integer or "
+                    "boolean arrays are valid indices, not bool"
+                )
+
             if not isinstance(k, slice):
                 if not isinstance(k, (int, np.integer)):
                     k = np.asarray(k)
@@ -1098,6 +1104,12 @@ class LazyTensorArray:
 
                     k = np.flatnonzero(k)
                 elif k.dtype.kind in "iu":
+                    if k.ndim != 1:
+                        raise IndexError(
+                            f"integer index array for axis {axis} must "
+                            f"be 1-d, got shape {k.shape}"
+                        )
+
                     if k.size and (k.min() < -dim_size or k.max() >= dim_size):
                         raise IndexError(
                             f"index array for axis {axis} has values out "

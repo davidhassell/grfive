@@ -296,6 +296,13 @@ def test_lazy_tensor_array_indexing_edge_cases(data_dir):
         with pytest.raises(IndexError):
             a[1.5]
 
+        # Booleans are not integers, and only 1-d arrays are supported
+        with pytest.raises(IndexError):
+            a[True]
+
+        with pytest.raises(IndexError):
+            a[np.array([[0, 1], [1, 0]])]
+
 
 def test_lazy_tensor_array_indexing_flipped_axis(data_dir):
     """Indexing a pressure axis that was reversed gives the right values."""
