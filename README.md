@@ -8,9 +8,9 @@ of [pyfive](https://pyfive.readthedocs.io), an HDF5 reader.
 
 ### [Read the `grfive` documentation](https://grfive.readthedocs.io)
 
-It is named to match `pyfive` and `umfive
-<https://umfive.readthedocs.io>`_, and has no connection with a "GRIB
-edition 5".
+It is named to match [pyfive](https://pyfive.readthedocs.io) and
+[umfive](https://umfive.readthedocs.io), and has no connection with a
+"GRIB edition 5".
 
 The contents of a GRIB dataset are mapped to a `grfive.File` object
 that follows the [CF conventions](https://cfconventions.org) in that

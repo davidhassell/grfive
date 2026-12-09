@@ -735,8 +735,10 @@ def _apply_reduced_rotated_gg_grid_mapping(spec, field):
 def _apply_grid_mapping(spec, ds, icon_grid_file=None, derive_bounds=True):
     """Add CF grid mapping information for supported grids.
 
-    GRIB ``healpix`` and ``reduced_rotated_gg`` grids get a grid
-    mapping and lose their computed lat/lon. For GRIB ``rotated_ll``
+    GRIB ``healpix`` grids get a grid mapping and lose their computed
+    lat/lon. GRIB ``reduced_rotated_gg`` grids get a rotated pole grid
+    mapping, but keep their computed lat/lon, since there are no 1-d
+    rotated coordinates to locate the data. For GRIB ``rotated_ll``
     grids the horizontal dimensions are renamed to ``grid_latitude``
     and ``grid_longitude``, 1-d rotated coordinate variables are
     created, and a ``rotated_latitude_longitude`` grid mapping

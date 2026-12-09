@@ -76,7 +76,7 @@ allow-star-arg-any = true
 ignore-fully-untyped = true
 # turn these on at a later stage
 # [tool.ruff.lint.isort]
-# known-first-party = ["xnetcdf"]
+# known-first-party = ["grfive"]
 # [tool.ruff.lint.pydocstyle]
 # convention = "numpy"
 # [tool.ruff.lint.pylint]
