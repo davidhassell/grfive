@@ -300,7 +300,8 @@ def _encode_cf_datetime(vals, attrs, calendar=CF_CALENDAR):
             Datetime values to encode.
 
         attrs: `dict`
-            Existing coordinate attributes to copy and update.
+            Existing coordinate attributes to copy and update. Any
+            ``units`` are replaced by those of the encoding.
 
         calendar: `str`, default "proleptic_gregorian"
             Target CF calendar name.
@@ -484,7 +485,7 @@ def _encode_cf_timedelta(vals, attrs):
         numeric[nat_mask] = NC_FILL_INT64
         out_attrs.setdefault("_FillValue", NC_FILL_INT64)
 
-    out_attrs.setdefault("units", unit)
+    out_attrs["units"] = unit
     return numeric, out_attrs
 
 

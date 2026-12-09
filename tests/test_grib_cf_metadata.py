@@ -632,3 +632,20 @@ def test_bnds_dimension_avoids_clashes():
     spec = NetCDFDataset({"bnds": 3}, {}, {}, {}, {})
     assert _bnds_dimension(spec) == "bnds_1"
     assert spec.dimensions == {"bnds": 3, "bnds_1": 2}
+
+
+def test_dropping_all_scalar_levels_removes_coordinates_attribute():
+    """An emptied coordinates attribute is removed, not left empty."""
+    from grfive.grib_to_netcdf import _drop_non_cf_scalar_levels
+
+    lvl = ((), np.array(0.0), {"level_type": "surface"})
+    spec = NetCDFDataset(
+        {},
+        {},
+        {"t": ((), None, {"coordinates": "level"})},
+        {"level": lvl},
+        {},
+    )
+    spec = _drop_non_cf_scalar_levels(spec)
+    assert "level" not in spec.aux_vars
+    assert "coordinates" not in spec.data_vars["t"][2]

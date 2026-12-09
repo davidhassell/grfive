@@ -361,3 +361,13 @@ def test_source_lock_is_shared_when_attributes_cannot_be_set():
     src = Source()
     assert _get_source_lock(src) is _get_source_lock(src)
     assert _get_source_lock(Source()) is not _get_source_lock(src)
+
+
+def test_array_copy_false_is_rejected(data_dir):
+    """The data are always read into a new array."""
+    spec, arr, full = _first_lazy(data_dir)
+    with spec:
+        with pytest.raises(ValueError, match="copy"):
+            np.asarray(arr, copy=False)
+
+        np.testing.assert_allclose(np.asarray(arr, copy=True), full)

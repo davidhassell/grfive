@@ -42,13 +42,20 @@ def test_encode_timedelta_keeps_subsecond(td, values, units):
 
 
 def test_encode_timedelta_missing_and_attrs():
-    """Missing values get a fill value; existing attributes win."""
+    """Missing values get a fill value; other attributes are kept."""
     vals = [datetime.timedelta(hours=1), None, float("nan")]
     out, attrs = _encode_cf_timedelta(vals, {"units": "hours", "a": 1})
     assert out.tolist() == [1, NC_FILL_INT64, NC_FILL_INT64]
     assert attrs["_FillValue"] == NC_FILL_INT64
     assert attrs["units"] == "hours"
     assert attrs["a"] == 1
+
+    # Existing units that can't represent the values are replaced
+    out, attrs = _encode_cf_timedelta(
+        [datetime.timedelta(minutes=30)], {"units": "hours"}
+    )
+    assert out.tolist() == [1800]
+    assert attrs["units"] == "seconds"
 
     # Integers are taken as seconds
     out, attrs = _encode_cf_timedelta([7200, 3600], {})

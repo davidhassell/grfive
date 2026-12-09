@@ -1243,8 +1243,8 @@ class LazyTensorArray:
                 Optional target dtype requested by `numpy`.
 
             copy: `bool`, optional
-                Accepted for `numpy` 2.x `__array__` protocol
-                compatibility.
+                If `False` then a `ValueError` is raised, because
+                the data are always read into a new array.
 
         :Returns:
 
@@ -1252,6 +1252,12 @@ class LazyTensorArray:
                 Full materialised data array.
 
         """
+        if copy is False:
+            raise ValueError(
+                "Can't return the data without making a copy, "
+                "since they are read from the GRIB messages"
+            )
+
         arr = self[tuple(slice(None) for _ in self.shape)]
         if dtype is not None:
             return np.asarray(arr, dtype=dtype)
@@ -2116,9 +2122,11 @@ def _drop_non_cf_scalar_levels(spec):
     drop.discard(None)
     for _, _, attrs in spec.data_vars.values():
         if "coordinates" in attrs:
-            attrs["coordinates"] = " ".join(
-                c for c in attrs["coordinates"].split() if c not in drop
-            )
+            kept = [c for c in attrs["coordinates"].split() if c not in drop]
+            if kept:
+                attrs["coordinates"] = " ".join(kept)
+            else:
+                del attrs["coordinates"]
 
     for name in drop:
         spec.aux_vars.pop(name, None)
