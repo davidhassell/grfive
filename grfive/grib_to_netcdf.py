@@ -128,6 +128,7 @@ from .grib_utils import (
     _grid_type,
     _is_time_units,
     _unique_name,
+    _warn_user,
 )
 
 
@@ -497,10 +498,10 @@ def _fix_land_fraction_attrs(attrs, grib_units):
     attrs["units"] = cf_units
 
 
-def _extract_grib_cell_method_hints(source):
+def _extract_grib_cell_method_hints(source, name=None):
     """Infer CF cell_methods from a variable's GRIB field list.
 
-    Inspects the first and last fields of ``source`` for ``stepType``,
+    Inspects every field of ``source`` for ``stepType``,
     ``typeOfStatisticalProcessing``, and ``derivedForecast`` keys.
 
     :Parameters:
@@ -508,31 +509,30 @@ def _extract_grib_cell_method_hints(source):
         source: `earthkit.data.FieldList`
             Field list belonging to a single variable tensor.
 
+        name: `str`, optional
+            The variable name, for the warning that is issued if the
+            fields have different methods.
+
     :Returns:
 
         `tuple` of (`str` or `None`, `str` or `None`)
             ``(temporal_cf_method, ensemble_cf_method)``, where either
             element is ``None`` if absent or inconsistent across
-            sampled fields.
+            the fields.
 
     """
     try:
-        n = len(source)
+        fields = list(source)
     except Exception:
         return None, None
 
-    if n == 0:
+    if not fields:
         return None, None
-
-    if n == 1:
-        samples = [source[0]]
-    else:
-        samples = [source[0], source[-1]]
 
     temporal_methods: set[str | None] = set()
     ensemble_methods: set[str | None] = set()
 
-    for fld in samples:
+    for fld in fields:
         t_method = None
         step_type = _field_meta(fld, "stepType")
         if isinstance(step_type, str):
@@ -552,17 +552,24 @@ def _extract_grib_cell_method_hints(source):
 
         ensemble_methods.add(ens_method)
 
-    if len(temporal_methods) == 1:
-        temporal = next(iter(temporal_methods))
-    else:
-        temporal = None
+    methods = []
+    for kind, found in (
+        ("time", temporal_methods),
+        ("ensemble", ensemble_methods),
+    ):
+        if len(found) == 1:
+            methods.append(next(iter(found)))
+            continue
 
-    if len(ensemble_methods) == 1:
-        ensemble = next(iter(ensemble_methods))
-    else:
-        ensemble = None
+        methods.append(None)
+        listed = ", ".join(sorted(m or "none" for m in found))
+        _warn_user(
+            f"Variable {name!r} has GRIB fields with different {kind} "
+            f"cell methods ({listed}), so no {kind} cell method was "
+            "created for it."
+        )
 
-    return temporal, ensemble
+    return tuple(methods)
 
 
 def _extract_grib_step_intervals(fields):
@@ -1582,7 +1589,7 @@ def _get_dataset_builder_cls():
                 )
                 data_vars[vname] = (tuple(vb.var_dims), data, attrs)
                 raw_cell_methods[vname] = _extract_grib_cell_method_hints(
-                    vb.tensor.source
+                    vb.tensor.source, vname
                 )
                 var_step_intervals[vname] = _extract_grib_step_intervals(
                     vb.tensor.source

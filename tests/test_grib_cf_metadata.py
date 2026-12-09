@@ -11,6 +11,7 @@ import pytest
 from grfive.grib_cf_metadata import _sanitize_nc_attrs
 from grfive.grib_to_netcdf import (
     LazyTensorArray,
+    _extract_grib_cell_method_hints,
     _extract_grib_level_intervals,
     grib_to_netcdf_dataset,
 )
@@ -564,3 +565,22 @@ def test_sanitize_datetime_attrs_keep_subseconds_and_timezone():
         "a": "2020-01-02T03:04:05",
         "b": "2020-01-02T03:04:05.000006+00:00",
     }
+
+
+def test_cell_method_hints_use_every_field():
+    """A field in the middle that differs removes the cell method."""
+
+    class Fld:
+        def __init__(self, step_type):
+            self.step_type = step_type
+
+        def get(self, key, default=None):
+            return self.step_type if key == "stepType" else default
+
+    acc = [Fld("accum")] * 3
+    assert _extract_grib_cell_method_hints(acc)[0] == "sum"
+    mixed = [Fld("accum"), Fld("instant"), Fld("accum")]
+    with pytest.warns(
+        UserWarning, match="'tp'.*time cell methods.*point, sum"
+    ):
+        assert _extract_grib_cell_method_hints(mixed, "tp")[0] is None
