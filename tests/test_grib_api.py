@@ -1,5 +1,7 @@
 """Tests of the public GRIB API: `grfive.File`."""
 
+import gc
+import glob
 import io
 import pathlib
 
@@ -326,3 +328,70 @@ def test_variable_construction(tuv):
         np.testing.assert_array_equal(np.asarray(t, copy=True), t[...])
         with pytest.raises(ValueError, match="copy"):
             t.__array__(copy=False)
+
+
+def _spooled_files(directory):
+    return glob.glob(str(directory / "grfive-*.grib"))
+
+
+@pytest.fixture
+def cache_dir(tmp_path):
+    """Use a private earthkit cache directory for the spool files."""
+    from earthkit.data import config
+
+    with config.temporary("user-cache-directory", str(tmp_path)):
+        yield tmp_path
+
+
+def test_streams_are_spooled_to_disk_until_unused(tuv, cache_dir):
+    """A stream is copied to a temporary file that outlives the File.
+
+    The file is only deleted once no array can read from it.
+    """
+    expected = _reference(tuv)["t"]
+    with open(tuv, "rb") as fobj:
+        stream = io.BytesIO(fobj.read())
+
+    f = File(stream)
+    t = f["t"]
+    assert len(_spooled_files(cache_dir)) == 1
+
+    del f
+    gc.collect()
+    assert len(_spooled_files(cache_dir)) == 1
+    np.testing.assert_array_equal(t[...], expected)
+
+    del t
+    gc.collect()
+    assert _spooled_files(cache_dir) == []
+
+
+def test_spooled_stream_without_grib_leaves_no_file(cache_dir):
+    """Failed conversions don't leave temporary files behind."""
+    with pytest.raises(ValueError, match="No GRIB messages"):
+        File(io.BytesIO(b"not a grib file"))
+
+    assert _spooled_files(cache_dir) == []
+
+
+def test_local_file_object_is_indexed_in_place(tuv, cache_dir):
+    """An open local file is not copied."""
+    expected = _reference(tuv)["t"]
+    with open(tuv, "rb") as fobj, File(fobj) as f:
+        assert _spooled_files(cache_dir) == []
+        np.testing.assert_array_equal(f["t"][...], expected)
+
+
+def test_decompressing_file_object_is_spooled(tuv, cache_dir, tmp_path):
+    """A gzip stream has a name but is not the GRIB file itself."""
+    import gzip
+    import shutil
+
+    gz = tmp_path / "tuv.grib.gz"
+    with open(tuv, "rb") as src, gzip.open(gz, "wb") as dst:
+        shutil.copyfileobj(src, dst)
+
+    expected = _reference(tuv)["t"]
+    with gzip.open(gz, "rb") as fobj, File(fobj) as f:
+        assert len(_spooled_files(cache_dir)) == 1
+        np.testing.assert_array_equal(f["t"][...], expected)

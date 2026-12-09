@@ -99,6 +99,16 @@ dataset definitions:
 - Raw bytes, or an open binary stream, such as a `io.BufferedReader`
   instance.
 
+  The GRIB messages need random access, so a stream, raw bytes, or an
+  ``fsspec`` object or URI (other than ``http(s)://`` or ``ftp://``) is
+  first copied, in chunks, to a temporary file in the `earthkit.data`
+  user cache directory (the ``user-cache-directory`` setting). The
+  file is deleted when nothing can read from it any more, which is
+  after the `grfive.File` and all of its arrays have been
+  garbage collected. Nothing is copied for a local file that is open
+  at its start, or for a local path. An ``http(s)://`` or ``ftp://``
+  URL is downloaded by `earthkit.data` to its own cache.
+
 - An `earthkit.data.FieldList` or `earthkit.data.Source` (such as the
   result of `earthkit.data.from_source`), or a sequence of
   `earthkit.data.Field` objects (the fields of a

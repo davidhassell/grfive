@@ -86,6 +86,7 @@ from __future__ import annotations
 import io
 import math
 import os
+import tempfile
 import threading
 from typing import Any
 import uuid
@@ -137,6 +138,8 @@ _LOCK_REGISTRY: weakref.WeakValueDictionary[Any, Any] = (
 )
 
 _LOCK_REGISTRY_GUARD = threading.Lock()
+
+_SPOOL_CHUNK_SIZE = 16 * 1024 * 1024
 
 _FALLBACK_LOCKS: weakref.WeakKeyDictionary[Any, Any] = (
     weakref.WeakKeyDictionary()
@@ -261,17 +264,34 @@ def _get_source_lock(ds):
     return lock
 
 
-def _memory_fieldlist(data, source_kwargs):
-    """Return a `FieldList` of GRIB messages held in memory.
+def _remove_file(path):
+    """Delete a file, ignoring errors."""
+    try:
+        os.remove(path)
+    except OSError:
+        pass
+
+
+def _spooled_fieldlist(stream, source_kwargs):
+    """Return a `FieldList` of GRIB messages copied to a temporary file.
 
     A stream can only be read once, in order, so its `FieldList` has
     no length and no random access. The lazy arrays need random
-    access, so the data are read into memory instead.
+    access, so the stream is copied, in chunks, to a temporary file
+    (rather than into memory), which `earthkit` then indexes in the
+    same way as any other local file.
+
+    The temporary file is created in the `earthkit` user cache
+    directory, and is deleted when nothing can read from it any more.
+    That is when the lock shared by all the arrays of the field list
+    (see `_get_source_lock`) is garbage collected, which does not
+    happen while any of those arrays exists, even if the field list
+    and the `File` have gone.
 
     :Parameters:
 
-        data: `bytes`
-            The GRIB messages.
+        stream: file-like or `bytes`
+            The binary stream, or the bytes, of GRIB messages.
 
         source_kwargs: `dict`
             Keyword arguments for `earthkit.data.from_source`.
@@ -284,15 +304,71 @@ def _memory_fieldlist(data, source_kwargs):
     :Raises:
 
         `ValueError`
-            If *data* contains no GRIB messages.
+            If *stream* contains no GRIB messages.
 
     """
     import earthkit.data as ekd
+    from earthkit.data import config
 
-    if b"GRIB" not in data:
-        raise ValueError("No GRIB messages found in the input")
+    if isinstance(stream, (bytes, bytearray, memoryview)):
+        stream = io.BytesIO(stream)
 
-    return ekd.from_source("memory", data, **source_kwargs).to_fieldlist()
+    directory = config.get("user-cache-directory")
+    try:
+        os.makedirs(directory, exist_ok=True)
+    except (OSError, TypeError):
+        directory = None
+
+    fd, path = tempfile.mkstemp(
+        prefix="grfive-", suffix=".grib", dir=directory
+    )
+    try:
+        found = False
+        tail = b""
+        with os.fdopen(fd, "wb") as out:
+            while chunk := stream.read(_SPOOL_CHUNK_SIZE):
+                found = found or b"GRIB" in tail + chunk
+                tail = chunk[-3:]
+                out.write(chunk)
+
+        if not found:
+            raise ValueError("No GRIB messages found in the input")
+
+        fieldlist = ekd.from_source("file", path, **source_kwargs)
+        fieldlist = fieldlist.to_fieldlist()
+        weakref.finalize(_get_source_lock(fieldlist), _remove_file, path)
+    except BaseException:
+        _remove_file(path)
+        raise
+
+    return fieldlist
+
+
+def _is_local_file_at_start(stream):
+    """Whether a stream is a plain local file, not yet read.
+
+    :Parameters:
+
+        stream: object
+
+    :Returns:
+
+        `bool`
+            `True` if *stream* is a buffered binary reader of a local
+            file (not, for instance, a decompressing wrapper that has
+            the path of the compressed file), positioned at its start.
+
+    """
+    try:
+        return (
+            isinstance(stream, io.BufferedReader)
+            and isinstance(stream.raw, io.FileIO)
+            and isinstance(stream.name, str)
+            and os.path.isfile(stream.name)
+            and stream.tell() == 0
+        )
+    except (OSError, ValueError):
+        return False
 
 
 def _as_fieldlist(ds, source_type, source_kwargs):
@@ -375,21 +451,26 @@ def _as_fieldlist(ds, source_type, source_kwargs):
                 ) from exc
 
             with fsspec.open(raw, "rb") as f:
-                return _memory_fieldlist(f.read(), kw)
+                return _spooled_fieldlist(f, kw)
 
         # Raw in-memory bytes
         if isinstance(ds, (bytes, bytearray, memoryview)):
-            return _memory_fieldlist(bytes(ds), kw)
+            return _spooled_fieldlist(ds, kw)
+
+        # A file opened for reading from the start can be indexed
+        # in place
+        if _is_local_file_at_start(ds):
+            return ekd.from_source("file", ds.name, **kw).to_fieldlist()
 
         # Already-open binary file-like object (fsspec file, open(...,
         # "rb"), BytesIO, etc.)
         if hasattr(ds, "read"):
-            return _memory_fieldlist(ds.read(), kw)
+            return _spooled_fieldlist(ds, kw)
 
         # Unopened fsspec.OpenFile
         if hasattr(ds, "open") and hasattr(ds, "fs"):
             with ds.open() as f:
-                return _memory_fieldlist(f.read(), kw)
+                return _spooled_fieldlist(f, kw)
 
     # Sequence of individual Field objects (e.g. [ds[0], ds[2]])
     field_cls = getattr(ekd, "Field", None)
