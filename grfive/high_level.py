@@ -486,8 +486,8 @@ class File(Mapping):
     def consolidated_metadata(self):
         """Whether the metadata are in a contiguous block.
 
-        Metadata in this context comprises the lookup headers and any
-        extra data.
+        Always `False`, as GRIB data are not stored in a block of
+        metadata.
 
         :Returns:
 

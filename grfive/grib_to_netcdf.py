@@ -2497,8 +2497,9 @@ def grib_to_netcdf_dataset(
 
     * Encodes ``datetime64`` / ``datetime`` values as CF numeric time
       offsets (auto-selecting ``days``, ``hours``, or ``seconds``) and
-      ``timedelta`` values as integer ``hours`` or ``seconds``. A
-      ``time`` auxiliary coordinate for the validity time (forecast
+      ``timedelta`` values as integers in the coarsest of ``hours``,
+      ``seconds``, ``milliseconds`` or ``microseconds`` that is
+      exact. A ``time`` auxiliary coordinate for the validity time (forecast
       reference time plus step) is added when there is not already
       one.
 

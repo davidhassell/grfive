@@ -402,7 +402,7 @@ class DimensionScale(_Mixin):
     :Performance:
 
     A dimension coordinate variable's data array is derived from the
-    lookup headers of the associated data variable, and so is always
+    GRIB metadata of the associated data variable, and so is always
     stored in memory.
 
     :Interoperability:
@@ -544,8 +544,8 @@ class Variable(_Mixin):
 
     :Performance:
 
-    A metadata variable's data array is derived from the lookup
-    headers of the associated data variable, and so is always stored
+    A metadata variable's data array is derived from the GRIB
+    metadata of the associated data variable, and so is always stored
     in memory.
 
     :Interoperability:
@@ -612,16 +612,15 @@ class DataVariable(Variable):
 
     A data variable comprises a multi-dimensional data array of a
     single physical quantity, that is defined in the dataset by one
-    or more two-dimensional chunks, each of which is described by
-    metadata stored in a lookup header.
+    or more GRIB fields, each of which is a two-dimensional (or
+    one-dimensional, for unstructured grids) horizontal slice.
 
     :Performance:
 
     Accessing the data array is lazy. The data array in the file is
     accessed on demand, and then only for the part of the data array
-    requested by the indexing. Data reads are parallelised over the
-    2-d slices stored for each lookup header (see `get_parallelism`
-    and `set_parallelism` methods).
+    requested by the indexing. Only the GRIB fields that the
+    indexing needs are read, and reads of a file are thread-safe.
 
     :Interoperability:
 

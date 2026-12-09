@@ -417,7 +417,7 @@ def _encode_cf_datetime(vals, attrs, calendar=CF_CALENDAR):
 
 
 def _encode_cf_timedelta(vals, attrs):
-    """Encode timedelta values into integer CF ``hours`` or ``seconds``.
+    """Encode timedelta values as integers in the coarsest exact CF unit.
 
     :Parameters:
 
