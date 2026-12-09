@@ -81,6 +81,16 @@ def test_file_rejects_bad_arguments(tuv):
         File(tuv, profile_options={"lazy_load": False})
 
 
+def test_file_filename_is_not_normalised(tuv):
+    """Strings are kept as given, which matters for URLs."""
+    path = tuv.replace("tuv_pl", "./tuv_pl")
+    with File(path) as f:
+        assert f.filename == path
+
+    with File(pathlib.Path(tuv)) as f:
+        assert f.filename == tuv
+
+
 def test_file_options_take_effect(tuv):
     """The sectioned options change the file that is made."""
     with File(tuv, cf_mapping={"decreasing_atmos_pressure": False}) as f:

@@ -216,14 +216,14 @@ def _grib_earth_shape(field):
         if shape == 2:
             return 6378160.0, 6356775.0
 
-        a = _field_meta(field, "scaledValueOfEarthMajorAxis")
-        b = _field_meta(field, "scaledValueOfEarthMinorAxis")
+        # ecCodes applies the scale factors, and the km (shape 3) or
+        # m (shape 7) units
+        a = _field_meta(field, "earthMajorAxisInMetres")
+        b = _field_meta(field, "earthMinorAxisInMetres")
         if not a or not b:
             return None
 
-        # Major/minor axes are in km (shape 3) or m (shape 7)
-        f = 1000.0 if shape == 3 else 1.0
-        return float(a) * f, float(b) * f
+        return float(a), float(b)
 
     if shape == 4:
         return 6378137.0, 6356752.314140

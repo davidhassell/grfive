@@ -772,3 +772,34 @@ def test_icon_patch_end_to_end(
     n_nodes = 27
     assert conn[...].min() >= 1
     assert conn[...].max() <= n_nodes
+
+
+@pytest.mark.parametrize(
+    "shape, scaled, factor, expected",
+    [
+        (3, 6378137, 3, (6378137.0, 6356752.0)),  # km
+        (7, 6378137, 0, (6378137.0, 6356752.0)),  # m
+        (7, 63781370, 1, (6378137.0, 6356752.0)),
+    ],
+)
+def test_earth_shape_applies_scale_factors(shape, scaled, factor, expected):
+    """Oblate earth axes are scaled by the GRIB scale factors."""
+    eccodes = pytest.importorskip("eccodes")
+    from grfive.grib_grid_mapping import _grib_earth_shape
+
+    h = eccodes.codes_grib_new_from_samples("GRIB2")
+    try:
+        eccodes.codes_set(h, "shapeOfTheEarth", shape)
+        for axis, value in (
+            ("Major", scaled),
+            ("Minor", round(scaled * expected[1] / expected[0])),
+        ):
+            eccodes.codes_set(h, f"scaleFactorOfEarth{axis}Axis", factor)
+            eccodes.codes_set(h, f"scaledValueOfEarth{axis}Axis", value)
+
+        msg = eccodes.codes_get_message(h)
+    finally:
+        eccodes.codes_release(h)
+
+    field = ekd.from_source("memory", msg).to_fieldlist()[0]
+    np.testing.assert_allclose(_grib_earth_shape(field), expected, rtol=1e-6)

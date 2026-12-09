@@ -1,7 +1,7 @@
 """The `File` class, a `pyfive`-like view of a GRIB file."""
 
 from collections.abc import Mapping
-from pathlib import Path
+import os
 
 import numpy as np
 
@@ -154,13 +154,12 @@ class File(Mapping):
                 f"{self.__class__.__name__} only supports read-only mode='r'"
             )
 
-        try:
-            self.filename = str(Path(filename))
-        except TypeError:
-            try:
-                self.filename = str(filename.path)
-            except AttributeError:
-                self.filename = "<file-like>"
+        # Strings are kept as they are, since converting a URL to a
+        # `Path` would mangle it (e.g. "https://x/y" -> "https:/x/y")
+        if isinstance(filename, (str, os.PathLike)):
+            self.filename = str(os.fspath(filename))
+        else:
+            self.filename = str(getattr(filename, "path", "<file-like>"))
 
         options = {
             "cf_mapping": cf_mapping,
