@@ -307,3 +307,22 @@ def test_variable_classes_direct():
 
     with pytest.raises(ValueError, match="same number"):
         Variable("v", data=np.zeros(3), DIMENSION_LIST=())
+
+
+def test_variable_construction(tuv):
+    """Variables need data, copy their attrs, and always copy data."""
+    from grfive import Variable
+
+    with pytest.raises(ValueError, match="must have data"):
+        Variable("x", None)
+
+    attrs = {"units": "m"}
+    var = Variable("x", np.arange(3), attrs=attrs, DIMENSION_LIST=((),))
+    assert attrs == {"units": "m"}
+    assert var.attrs["units"] == "m"
+
+    with File(tuv) as f:
+        t = f["t"]
+        np.testing.assert_array_equal(np.asarray(t, copy=True), t[...])
+        with pytest.raises(ValueError, match="copy"):
+            t.__array__(copy=False)

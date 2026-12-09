@@ -8,6 +8,7 @@ import earthkit.data as ekd
 import numpy as np
 import pytest
 
+from grfive.grib_cf_metadata import _sanitize_nc_attrs
 from grfive.grib_to_netcdf import (
     LazyTensorArray,
     _extract_grib_level_intervals,
@@ -546,3 +547,20 @@ def test_level_intervals_conflicting_layers_are_omitted():
     fields = [Fld(1, 0, 10), Fld(1, 0, 10), Fld(2, 10, 40), Fld(2, 10, 30)]
     fields.append(Fld(3, 5, 5))
     assert _extract_grib_level_intervals(fields) == {1.0: (0.0, 10.0)}
+
+
+def test_sanitize_datetime_attrs_keep_subseconds_and_timezone():
+    """Datetime attributes lose neither microseconds nor the offset."""
+    import datetime
+
+    utc = datetime.timezone.utc
+    out = _sanitize_nc_attrs(
+        {
+            "a": datetime.datetime(2020, 1, 2, 3, 4, 5),
+            "b": datetime.datetime(2020, 1, 2, 3, 4, 5, 6, tzinfo=utc),
+        }
+    )
+    assert out == {
+        "a": "2020-01-02T03:04:05",
+        "b": "2020-01-02T03:04:05.000006+00:00",
+    }

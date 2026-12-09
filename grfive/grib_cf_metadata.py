@@ -53,11 +53,16 @@ def _sanitize_nc_attrs(attrs):
             continue
 
         if isinstance(v, datetime.datetime):
-            clean[k] = v.strftime("%Y-%m-%dT%H:%M:%S")
+            clean[k] = v.isoformat(
+                timespec="microseconds" if v.microsecond else "seconds"
+            )
         elif _is_cftime_datetime(v):
             clean[k] = (
-                f"{v.year:04d}-{v.month:02d}-{v.day:02d}T{v.hour:02d}:{v.minute:02d}:{v.second:02d}"
+                f"{v.year:04d}-{v.month:02d}-{v.day:02d}T"
+                f"{v.hour:02d}:{v.minute:02d}:{v.second:02d}"
             )
+            if v.microsecond:
+                clean[k] += f".{v.microsecond:06d}"
         elif isinstance(v, bool):
             clean[k] = int(v)
         else:

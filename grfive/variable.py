@@ -112,9 +112,8 @@ class _Mixin:
                 Typecode or data-type to which the array is cast.
 
             copy: `None` or `bool`
-                Included to match the `numpy.ndarray.__array__` API,
-                but ignored. The returned numpy array is always
-                independent.
+                If `False` then a `ValueError` is raised, because
+                the returned numpy array is always a new array.
 
         :Returns:
 
@@ -122,6 +121,12 @@ class _Mixin:
                 An independent numpy array of the data.
 
         """
+        if copy is False:
+            raise ValueError(
+                "Can't return the data without making a copy, "
+                "since they are read from the GRIB messages"
+            )
+
         out = self[...]
         if dtype is not None:
             return np.asanyarray(out, dtype=dtype)
@@ -441,8 +446,7 @@ class DimensionScale(_Mixin):
         attrs=None,
         Netcdf4Dimid=None,
     ):
-        if attrs is None:
-            attrs = {}
+        attrs = {} if attrs is None else dict(attrs)
 
         if data is None:
             self._data = None
@@ -578,8 +582,10 @@ class Variable(_Mixin):
         attrs: dict | None = None,
         DIMENSION_LIST: tuple | None = None,
     ):
-        if attrs is None:
-            attrs = {}
+        if data is None:
+            raise ValueError(f"Variable {name!r} must have data")
+
+        attrs = {} if attrs is None else dict(attrs)
 
         self.name = name
         self._data = data
@@ -588,7 +594,7 @@ class Variable(_Mixin):
         self._chunks = None
         self.attrs = attrs
 
-        if DIMENSION_LIST is None and data is not None and not self.shape:
+        if DIMENSION_LIST is None and not self.shape:
             DIMENSION_LIST = ()
 
         if DIMENSION_LIST is None:
