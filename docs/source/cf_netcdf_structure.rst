@@ -109,6 +109,11 @@ dataset definitions:
   at its start, or for a local path. An ``http(s)://`` or ``ftp://``
   URL is downloaded by `earthkit.data` to its own cache.
 
+  `earthkit.data` may keep the file open after it has been deleted,
+  in which case the disk space is only released when it closes it
+  (at the latest when the process exits). On Windows, a file that is
+  still open can't be deleted, so it is left in the cache directory.
+
 - An `earthkit.data.FieldList` or `earthkit.data.Source` (such as the
   result of `earthkit.data.from_source`), or a sequence of
   `earthkit.data.Field` objects (the fields of a

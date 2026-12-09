@@ -247,6 +247,11 @@ def _get_source_lock(ds):
     """
     with _LOCK_REGISTRY_GUARD:
         lock = getattr(ds, "_grfive_lock", None)
+        if lock is None:
+            try:
+                lock = _FALLBACK_LOCKS.get(ds)
+            except TypeError:
+                pass
 
     if lock is None:
         lock = _PicklableLock()
@@ -284,7 +289,8 @@ def _spooled_fieldlist(stream, source_kwargs):
     The temporary file is created in the `earthkit` user cache
     directory, and is deleted when nothing can read from it any more.
     That is when the lock shared by all the arrays of the field list
-    (see `_get_source_lock`) is garbage collected, which does not
+    (see `_get_source_lock`) and all copies of those arrays is garbage
+    collected, which does not
     happen while any of those arrays exists, even if the field list
     and the `File` have gone.
 
@@ -336,7 +342,9 @@ def _spooled_fieldlist(stream, source_kwargs):
 
         fieldlist = ekd.from_source("file", path, **source_kwargs)
         fieldlist = fieldlist.to_fieldlist()
-        weakref.finalize(_get_source_lock(fieldlist), _remove_file, path)
+        # Anchor on the RLock, which every copy of the _PicklableLock
+        # (e.g. from deepcopy) shares, not on one wrapper of it
+        weakref.finalize(_get_source_lock(fieldlist)._lock, _remove_file, path)
     except BaseException:
         _remove_file(path)
         raise
@@ -416,7 +424,8 @@ def _as_fieldlist(ds, source_type, source_kwargs):
             and hasattr(ds, "open")
             and hasattr(ds, "fs")
         ):
-            ds = ds.open()
+            with ds.open() as f:
+                return ekd.from_source(source_type, f, **kw).to_fieldlist()
 
         return ekd.from_source(source_type, ds, **kw).to_fieldlist()
 
@@ -2729,12 +2738,14 @@ def grib_to_netcdf_dataset(
     profile_kwargs["squeeze"] = cf_mapping["squeeze"]
 
     lock = _get_source_lock(ds)
-    icon_ds = _with_icon_centres(ds, cf_mapping["icon_grid_file"])
-    if icon_ds is not ds:
-        icon_ds._grfive_lock = lock
-        ds = icon_ds
-
+    # Everything that reads the fields holds the lock, so that
+    # other threads reading arrays from the same source are excluded
     with lock:
+        icon_ds = _with_icon_centres(ds, cf_mapping["icon_grid_file"])
+        if icon_ds is not ds:
+            icon_ds._grfive_lock = lock
+            ds = icon_ds
+
         builder_cls = _get_dataset_builder_cls()
         try:
             builder = builder_cls(
@@ -2770,21 +2781,21 @@ def grib_to_netcdf_dataset(
 
         del builder
 
-    spec = _apply_cf_metadata(
-        *result,
-        calendar=calendar,
-        decreasing_atmos_pressure=decreasing_atmos_pressure,
-        horizontal_bounds=(
-            cf_mapping["derive_bounds"]
-            and _grid_type(ds[0]) in _MIDPOINT_BOUNDS_GRID_TYPES
-        ),
-    )
-    spec = _layer_dimension_to_depth(spec)
-    spec = _apply_vertical_fixes(spec, ds)
-    spec = _name_coordinates_after_standard_names(spec)
-    return _apply_grid_mapping(
-        spec,
-        ds,
-        icon_grid_file=cf_mapping["icon_grid_file"],
-        derive_bounds=cf_mapping["derive_bounds"],
-    )
+        spec = _apply_cf_metadata(
+            *result,
+            calendar=calendar,
+            decreasing_atmos_pressure=decreasing_atmos_pressure,
+            horizontal_bounds=(
+                cf_mapping["derive_bounds"]
+                and _grid_type(ds[0]) in _MIDPOINT_BOUNDS_GRID_TYPES
+            ),
+        )
+        spec = _layer_dimension_to_depth(spec)
+        spec = _apply_vertical_fixes(spec, ds)
+        spec = _name_coordinates_after_standard_names(spec)
+        return _apply_grid_mapping(
+            spec,
+            ds,
+            icon_grid_file=cf_mapping["icon_grid_file"],
+            derive_bounds=cf_mapping["derive_bounds"],
+        )

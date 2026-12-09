@@ -391,6 +391,26 @@ def test_streams_are_spooled_to_disk_until_unused(tuv, cache_dir):
     assert _spooled_files(cache_dir) == []
 
 
+def test_spooled_file_outlives_the_original_of_a_copied_array(tuv, cache_dir):
+    """A deep copy of an array keeps the spooled file alive."""
+    import copy
+
+    with open(tuv, "rb") as fobj:
+        stream = io.BytesIO(fobj.read())
+
+    f = File(stream)
+    t = f["t"]
+    t_copy = copy.deepcopy(t)
+    del f, t
+    gc.collect()
+    assert len(_spooled_files(cache_dir)) == 1
+    assert t_copy[...].shape == t_copy.shape
+
+    del t_copy
+    gc.collect()
+    assert _spooled_files(cache_dir) == []
+
+
 def test_spooled_stream_without_grib_leaves_no_file(cache_dir):
     """Failed conversions don't leave temporary files behind."""
     with pytest.raises(ValueError, match="No GRIB messages"):
