@@ -417,42 +417,53 @@ def _encode_cf_timedelta(vals, attrs):
 
         (`numpy.ndarray`, `dict`)
             ``(numeric_durations, updated_attrs)`` with ``int64``
-            values (in ``"hours"`` when all valid entries are exact
-            multiples of 3600 s, otherwise ``"seconds"``) and
+            values (in the coarsest of ``"hours"``, ``"seconds"``,
+            ``"milliseconds"`` or ``"microseconds"`` that represents
+            all valid entries exactly) and
             ``NC_FILL_INT64`` for missing entries.
 
     """
+    # Work in microseconds (the precision of `datetime.timedelta`) so
+    # that fractional seconds are not lost
     if isinstance(vals, np.ndarray) and np.issubdtype(
         vals.dtype, np.timedelta64
     ):
-        td64 = vals.astype("timedelta64[s]")
+        td64 = vals.astype("timedelta64[us]")
     else:
         raw = np.asarray(vals, dtype=object)
         converted = [
             (
-                np.timedelta64("NaT", "s")
+                np.timedelta64("NaT", "us")
                 if (x is None or (isinstance(x, float) and math.isnan(x)))
                 else (
-                    np.timedelta64(int(x.total_seconds()), "s")
-                    if isinstance(x, datetime.timedelta)
+                    np.timedelta64(x)
+                    if isinstance(x, (datetime.timedelta, np.timedelta64))
                     else np.timedelta64(x, "s")
                 )
             )
             for x in raw.ravel()
         ]
-        td64 = np.array(converted, dtype="timedelta64[s]").reshape(raw.shape)
+        td64 = np.array(converted, dtype="timedelta64[us]").reshape(raw.shape)
 
     nat_mask = np.isnat(td64)
-    secs = td64.astype(np.int64)
-    valid = secs[~nat_mask]
-    use_hours = valid.size > 0 and np.all(valid % 3600 == 0)
+    micro = td64.astype(np.int64)
+    valid = micro[~nat_mask]
 
-    if use_hours:
-        numeric = (secs // 3600).astype(np.int64)
-        unit = "hours"
+    # Use the coarsest unit that represents all values exactly
+    unit, per_unit = "microseconds", 1
+    if valid.size == 0:
+        unit, per_unit = "seconds", 10**6
     else:
-        numeric = secs
-        unit = "seconds"
+        for name, size in (
+            ("hours", 3600 * 10**6),
+            ("seconds", 10**6),
+            ("milliseconds", 10**3),
+        ):
+            if np.all(valid % size == 0):
+                unit, per_unit = name, size
+                break
+
+    numeric = micro // per_unit
 
     out_attrs = dict(attrs)
     if nat_mask.any():
@@ -485,6 +496,12 @@ def _cf_unit_scale_seconds(units):
         return None
 
     head = units.strip().split()[0].lower()
+    if head in ("us", "microsecond", "microseconds"):
+        return 1e-6
+
+    if head in ("ms", "millisecond", "milliseconds"):
+        return 1e-3
+
     if head in ("s", "sec", "secs", "second", "seconds"):
         return 1.0
 

@@ -290,8 +290,12 @@ class _Mixin:
             if data:
                 try:
                     array = self[...]
-                except Exception:
+                except Exception as error:
                     array = None
+                    lines.append(
+                        f"{i1}Data could not be read: "
+                        f"{type(error).__name__}: {error}"
+                    )
 
                 if array is not None:
                     lines.append(f"{i1}Data {self.dtype.name}:")

@@ -230,3 +230,67 @@ def test_file_repr_str_dump(tuv):
     assert "Conventions: 'CF-1.13'" in d
     assert "standard_name: 'air_temperature'" in d
     assert len(f.dump(display=False, data=True)) > len(d)
+
+
+def test_dump_reports_unreadable_data(tuv, monkeypatch):
+    """`dump(data=True)` says so when the data can't be read."""
+    from grfive.variable import Variable
+
+    def fail(self, key):
+        raise OSError("disk on fire")
+
+    f = File(tuv)
+    monkeypatch.setattr(Variable, "__getitem__", fail)
+    out = f["t"].dump(display=False, data=True)
+    assert "Data could not be read: OSError: disk on fire" in out
+    assert "Data float" not in out
+
+
+def test_variable_pyfive_compat(tuv):
+    """Variables expose the pyfive-style read-only properties."""
+    with File(tuv) as f:
+        t = f["t"]
+        assert len(t) == 6
+        assert t.ndim == 3
+        assert t.size == 6 * 7 * 12
+        assert t.chunks == (1, 7, 12)
+        assert t.maxshape == t.shape
+        assert t.__orthogonal_indexing__ is True
+        assert t.compression is None
+        assert t.compression_opts is None
+        assert t.dims is None
+        assert t.fletcher32 is False
+        assert t.scaleoffset is None
+        assert t.shuffle is False
+        assert t.fillvalue == t.attrs.get(
+            "missing_value", t.attrs.get("_FillValue")
+        )
+
+        level = f["level"]
+        assert level.has_coordinates
+        assert level.dimensions == ("level",)
+        assert len(level) == 6
+
+
+def test_variable_classes_direct():
+    """Directly constructed variables validate their arguments."""
+    from grfive import DimensionScale, Variable
+
+    ds = DimensionScale("x", size=4)
+    assert ds.shape == (4,)
+    assert not ds.has_coordinates
+    assert ds.dimensions == ("x",)
+
+    with pytest.raises(ValueError, match="1-d"):
+        DimensionScale("x", data=np.zeros((2, 2)))
+
+    scalar = Variable("s", data=np.array(1.0))
+    assert scalar.dimensions == ()
+    with pytest.raises(TypeError, match="unsized"):
+        len(scalar)
+
+    with pytest.raises(ValueError, match="DIMENSION_LIST"):
+        Variable("v", data=np.zeros(3))
+
+    with pytest.raises(ValueError, match="same number"):
+        Variable("v", data=np.zeros(3), DIMENSION_LIST=())
