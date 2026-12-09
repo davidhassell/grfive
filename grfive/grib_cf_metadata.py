@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import datetime
 import re
-import warnings
 import numpy as np
 
 from .grib_constants import (
@@ -26,7 +25,7 @@ from .grib_time import (
     _is_timedelta_values,
 )
 from .netcdf_dataset import NetCDFDataset
-from .grib_utils import _is_time_units, _unique_name
+from .grib_utils import _is_time_units, _unique_name, _warn_user
 
 
 def _sanitize_nc_attrs(attrs):
@@ -533,11 +532,10 @@ def _build_cell_bounds(
                         dur[idx] = float(e_sec - s_sec)
 
                     if ambiguous:
-                        warnings.warn(
+                        _warn_user(
                             "GRIB fields ending at the same forecast "
                             "step have different start steps, so no "
-                            "step or time bounds are created.",
-                            stacklevel=2,
+                            "step or time bounds are created."
                         )
                     else:
                         bnds_arr = np.column_stack([starts, s_flat]).reshape(

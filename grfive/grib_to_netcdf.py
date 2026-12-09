@@ -1949,6 +1949,34 @@ def _has_grib2_land_layers(ds):
     return any(_is_grib2_land_layer(f) for f in ds)
 
 
+def _bnds_dimension(spec):
+    """Add a size-2 bounds dimension to a dataset and return its name.
+
+    An existing ``bnds`` dimension is used if it has size 2, otherwise
+    a different name is chosen.
+
+    :Parameters:
+
+        spec: `NetCDFDataset`
+            The dataset, which is updated in place.
+
+    :Returns:
+
+        `str`
+            The name of the dimension.
+
+    """
+    name = "bnds"
+    if spec.dimensions.get(name) != 2:
+        name = _unique_name(
+            name,
+            set(spec.dimensions) | set(spec.coord_vars) | set(spec.aux_vars),
+        )
+
+    spec.dimensions[name] = 2
+    return name
+
+
 def _layer_dimension_to_depth(spec):
     """Turn a dimension of GRIB2 land layers into a depth coordinate.
 
@@ -1992,7 +2020,7 @@ def _layer_dimension_to_depth(spec):
             "The GRIB land layers are not in increasing depth order"
         )
 
-    spec.dimensions.setdefault("bnds", 2)
+    bnds_dim = _bnds_dimension(spec)
     bname = _unique_name(
         f"{dim}_bnds",
         set(spec.dimensions) | set(spec.coord_vars) | set(spec.aux_vars),
@@ -2008,7 +2036,7 @@ def _layer_dimension_to_depth(spec):
             "bounds": bname,
         },
     )
-    spec.aux_vars[bname] = ((dim, "bnds"), bounds, {})
+    spec.aux_vars[bname] = ((dim, bnds_dim), bounds, {})
     return spec
 
 
@@ -2251,9 +2279,10 @@ def _apply_vertical_fixes(spec, ds):
             if is_layer:
                 bname = _unique_name(f"{cname}_bnds", used)
                 coord_attrs["bounds"] = bname
-                spec.dimensions.setdefault("bnds", 2)
+                bnds_dim = _bnds_dimension(spec)
+                used.add(bnds_dim)
                 spec.aux_vars[bname] = (
-                    ("bnds",),
+                    (bnds_dim,),
                     np.array(layers[0], dtype=np.float64),
                     {},
                 )

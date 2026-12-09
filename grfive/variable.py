@@ -449,6 +449,11 @@ class DimensionScale(_Mixin):
         attrs = {} if attrs is None else dict(attrs)
 
         if data is None:
+            if size is None:
+                raise ValueError(
+                    "Either data or size must be given for a dimension scale"
+                )
+
             self._data = None
             self._shape = (int(size),)
             self._dtype = np.dtype("float32")

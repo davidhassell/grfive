@@ -83,6 +83,31 @@ def test_file_rejects_bad_arguments(tuv):
         File(tuv, profile_options={"lazy_load": False})
 
 
+def test_file_path_normalisation(tuv):
+    """Only ./, / and trailing / are stripped from variable paths."""
+    with File(tuv) as f:
+        t = f["t"]
+        assert f["/t"] is t
+        assert f["./t"] is t
+        assert f["t/"] is t
+        for root in (".", "", "/", "./"):
+            assert f[root] is f
+
+        for bad in (".t", "../t", "x/t", "missing"):
+            with pytest.raises(KeyError):
+                f[bad]
+
+        with pytest.raises(TypeError):
+            f[1]
+
+
+def test_file_has_no_groups_or_dimensions(tuv):
+    """Group and dimension attributes of netCDF4 are not provided."""
+    with File(tuv) as f:
+        assert not hasattr(f, "groups")
+        assert not hasattr(f, "dimensions")
+
+
 def test_file_filename_is_not_normalised(tuv):
     """Strings are kept as given, which matters for URLs."""
     path = tuv.replace("tuv_pl", "./tuv_pl")
@@ -395,3 +420,13 @@ def test_decompressing_file_object_is_spooled(tuv, cache_dir, tmp_path):
     with gzip.open(gz, "rb") as fobj, File(fobj) as f:
         assert len(_spooled_files(cache_dir)) == 1
         np.testing.assert_array_equal(f["t"][...], expected)
+
+
+def test_dimension_scale_needs_data_or_size():
+    """A dimension scale with neither data nor size is an error."""
+    from grfive.variable import DimensionScale
+
+    with pytest.raises(ValueError, match="data or size"):
+        DimensionScale("x")
+
+    assert DimensionScale("x", size=3).shape == (3,)

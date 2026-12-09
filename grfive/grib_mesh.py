@@ -37,7 +37,7 @@ def _normalise_uuid(uuid):
     return str(uuid).replace("-", "").strip().lower()
 
 
-def _check_icon_uuid(nc, path, uuid):
+def _check_icon_uuid(nc, path, uuid, warn=True):
     """Check an ICON grid file is the grid of the GRIB data.
 
     :Parameters:
@@ -50,6 +50,11 @@ def _check_icon_uuid(nc, path, uuid):
 
         uuid: `str` or `None`
             The GRIB ``uuidOfHGrid``.
+
+        warn: `bool`, optional
+            If False then don't warn if the check is not possible
+            because a ``uuidOfHGrid`` is missing. A mismatch is
+            always an error.
 
     :Returns:
 
@@ -64,7 +69,7 @@ def _check_icon_uuid(nc, path, uuid):
                 f"{file_uuid}) is not the grid of the GRIB data "
                 f"(uuidOfHGrid={uuid})"
             )
-    else:
+    elif warn:
         _warn_user(
             f"Can't check that the ICON grid file {path!r} is the "
             "grid of the GRIB data, because the uuidOfHGrid is "
@@ -147,7 +152,7 @@ def _icon_location(nc, npoints, path):
     return matches[0] if matches else None
 
 
-def _read_icon_centres(path, npoints, uuid):
+def _read_icon_centres(path, npoints, uuid, match=True, warn=True):
     """Read the horizontal coordinates of ICON data from a grid file.
 
     :Parameters:
@@ -161,23 +166,38 @@ def _read_icon_centres(path, npoints, uuid):
         uuid: `str` or `None`
             The GRIB ``uuidOfHGrid``.
 
+        match: `bool`, optional
+            If False and no dimension of the grid file has the size
+            of the data then return ``(None, None, None)``, instead
+            of assuming that the data are on the cells.
+
+        warn: `bool`, optional
+            Passed to `_check_icon_uuid`.
+
     :Returns:
 
         `tuple`
             The location of the data on the mesh (``'cell'``,
             ``'vertex'`` or ``'edge'``), and the latitudes and
             longitudes in degrees of the points at that location.
-            The location is assumed to be ``'cell'`` if no dimension
-            of the grid file has the size of the data.
+            If *match* is True then the location is assumed to be
+            ``'cell'`` if no dimension of the grid file has the size
+            of the data.
 
     """
     import netCDF4
 
     with netCDF4.Dataset(os.fspath(path), "r") as nc:
         nc.set_auto_maskandscale(False)
-        _check_icon_uuid(nc, path, uuid)
+        _check_icon_uuid(nc, path, uuid, warn=warn)
 
-        location = _icon_location(nc, npoints, path) or "cell"
+        location = _icon_location(nc, npoints, path)
+        if location is None:
+            if not match:
+                return None, None, None
+
+            location = "cell"
+
         _, lon_name, lat_name = _ICON_LOCATIONS[location]
 
         missing = [n for n in (lon_name, lat_name) if n not in nc.variables]
@@ -291,11 +311,17 @@ def _with_icon_centres(ds, grid_file):
             "centres can be read."
         )
 
-    import netCDF4
-
     npoints = _field_meta(ds[0], "numberOfDataPoints")
-    with netCDF4.Dataset(os.fspath(grid_file), "r") as nc:
-        location = _icon_location(nc, npoints, grid_file)
+
+    # The mesh is added later, and that checks the uuid again
+    # (warning if it can't), so don't warn about it twice
+    location, lat, lon = _read_icon_centres(
+        grid_file, npoints, uuid, match=not has_eckit, warn=False
+    )
+    if location is None:
+        # The file doesn't match the data, so keep earthkit's centres
+        # (the mesh will then be incomplete, with a warning)
+        return ds
 
     if location in ("vertex", "edge"):
         _warn_user(
@@ -303,14 +329,9 @@ def _with_icon_centres(ds, grid_file):
             f"not the cells, and the {location} coordinates are read "
             f"from the ICON grid file {grid_file!r}"
         )
-    elif location is None and has_eckit:
-        # The file doesn't match the data, so keep earthkit's centres
-        # (the mesh will then be incomplete, with a warning)
-        return ds
 
     import earthkit.data as ekd
 
-    _, lat, lon = _read_icon_centres(grid_file, npoints, uuid)
     from earthkit.data.field.handler.geography import (
         GeographyFieldComponentHandler,
     )

@@ -618,3 +618,17 @@ def test_grib1_soil_depth_units_depend_on_all_fields(editions, units, warns):
         _apply_vertical_fixes(spec, ds)
 
     assert spec.coord_vars["depth"][2]["units"] == units
+
+
+def test_bnds_dimension_avoids_clashes():
+    """An existing bnds dimension is only reused if it has size 2."""
+    from grfive.grib_to_netcdf import _bnds_dimension
+
+    spec = NetCDFDataset({}, {}, {}, {}, {})
+    assert _bnds_dimension(spec) == "bnds"
+    assert spec.dimensions == {"bnds": 2}
+    assert _bnds_dimension(spec) == "bnds"
+
+    spec = NetCDFDataset({"bnds": 3}, {}, {}, {}, {})
+    assert _bnds_dimension(spec) == "bnds_1"
+    assert spec.dimensions == {"bnds": 3, "bnds_1": 2}
