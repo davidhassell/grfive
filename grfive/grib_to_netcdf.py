@@ -19,7 +19,7 @@ files: **dimension discovery**. Given a `FieldList` it:
 * converts the dimension values to coordinates, and reads the
   horizontal coordinates from the grid;
 * offers user-configurable `Profile` objects (``extra_dims``,
-  ``variable_key``, etc.), which `earthkit_options` exposes.
+  ``variable_key``, etc.), which ``profile_options`` exposes.
 
 Everything else is ours: the CF conventions (names, attributes,
 bounds, cell methods, grid mappings, valid time, time encoding), in
@@ -52,8 +52,8 @@ If replacing ``xr_engine``: keep earthkit for reading fields
 (``metadata``, ``values``, ``to_latlon``) and write our own strict
 dimension discovery (variables, a fixed set of dimension keys, a
 complete grid). Everything downstream of `LazyTensorArray` and the
-CF metadata step should be unaffected, but the options in
-``earthkit_options['profile_options']`` would go. The benefit is no
+CF metadata step should be unaffected, but the
+``profile_options`` would go. The benefit is no
 dependence on ``xr_engine`` internals; the cost is owning GRIB's edge
 cases that earthkit and cfgrib already handle.
 
@@ -75,7 +75,7 @@ exact attribute strings. Findings:
   names, standard names, unit strings), which a replacement would have
   to define itself. This is the main cost.
 * Passing tests are not parity: not covered were profiles and
-  ``earthkit_options``, ``allow_holes``, ``level_per_type``, global
+  ``profile_options``, ``allow_holes``, ``level_per_type``, global
   attributes, sparse cubes and unusual step layouts, and our test data
   is thin.
 
@@ -634,10 +634,12 @@ def _extract_grib_level_intervals(ds):
 
         `dict`
             Maps level coordinate values to ``(top_level,
-            bottom_level)``.
+            bottom_level)``. Level values that correspond to more
+            than one layer are omitted.
 
     """
     level_intervals = {}
+    conflicts = set()
     try:
         fields = list(ds)
     except Exception:
@@ -657,9 +659,14 @@ def _extract_grib_level_intervals(ds):
             else:
                 key_lvl = float(top_lvl)
 
-            level_intervals.setdefault(
-                key_lvl, (float(top_lvl), float(bot_lvl))
-            )
+            interval = (float(top_lvl), float(bot_lvl))
+            if level_intervals.setdefault(key_lvl, interval) != interval:
+                conflicts.add(key_lvl)
+
+    # A level value with more than one layer (e.g. for different
+    # variables) has no unambiguous bounds
+    for key_lvl in conflicts:
+        del level_intervals[key_lvl]
 
     return level_intervals
 
@@ -1355,10 +1362,9 @@ def _get_dataset_builder_cls():
                     "The profile in use does not expose all the "
                     "distinguishing keys (e.g. the level for layer or "
                     "non-MARS level types). Try "
-                    "earthkit_options={'profile_options': {'name': "
-                    "'grib'}}, or add the distinguishing keys with "
-                    "earthkit_options={'profile_options': "
-                    "{'extra_dims': [...]}}."
+                    "profile_options={'name': 'grib'}, or add the "
+                    "distinguishing keys with "
+                    "profile_options={'extra_dims': [...]}."
                 )
 
             fill_value = _default_fill_value(self.dtype)
@@ -2602,9 +2608,8 @@ def grib_to_netcdf_dataset(
             raise ValueError(
                 f"{error}\n\nThe file mixes level types (e.g. surface "
                 f"and soil layers), which profile={profile!r} can't "
-                "combine. Try earthkit_options={'profile_options': "
-                "{'name': 'auto'}}, or read the level types "
-                "separately."
+                "combine. Try profile_options={'name': 'auto'}, "
+                "or read the level types separately."
             ) from error
 
         del builder

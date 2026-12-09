@@ -10,6 +10,7 @@ import pytest
 
 from grfive.grib_to_netcdf import (
     LazyTensorArray,
+    _extract_grib_level_intervals,
     grib_to_netcdf_dataset,
 )
 
@@ -526,3 +527,22 @@ def test_fix_land_fraction_attrs_other_units_unchanged():
         "standard_name": "land_binary_mask",
         "units": "K",
     }
+
+
+def test_level_intervals_conflicting_layers_are_omitted():
+    """A level value with more than one layer gets no bounds."""
+
+    class Fld:
+        def __init__(self, level, top, bottom):
+            self.meta = {
+                "level": level,
+                "topLevel": top,
+                "bottomLevel": bottom,
+            }
+
+        def get(self, key, default=None):
+            return self.meta.get(key, default)
+
+    fields = [Fld(1, 0, 10), Fld(1, 0, 10), Fld(2, 10, 40), Fld(2, 10, 30)]
+    fields.append(Fld(3, 5, 5))
+    assert _extract_grib_level_intervals(fields) == {1.0: (0.0, 10.0)}

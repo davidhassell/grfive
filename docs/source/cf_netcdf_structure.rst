@@ -139,7 +139,7 @@ profile that decides which GRIB keys define the dimensions
 See `grfive.File` for all of the options.
 
 When `xnetcdf` opens a GRIB dataset, the same options are provided by
-its ``earthkit_options`` parameter. See :ref:`Use-with-xnetcdf`.
+its ``grfive_options`` parameter. See :ref:`Use-with-xnetcdf`.
 
 Dataset indexing
 ^^^^^^^^^^^^^^^^

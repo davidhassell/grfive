@@ -443,8 +443,8 @@ def _warn_no_grid_file(uuid):
         "cell bounds and connectivity (a UGRID mesh topology) are "
         "not, so operations that need them, such as area weighting, "
         "are not possible. To create them when opening the GRIB "
-        "dataset, in the 'earthkit_options' set the "
-        "'icon_grid_file' mapping option to the "
+        "dataset, set the 'icon_grid_file' key of the "
+        "'cf_mapping' option to the "
         f"ICON horizontal grid file (uuidOfHGrid={uuid})."
     )
 
