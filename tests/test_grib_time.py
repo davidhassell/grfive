@@ -117,6 +117,15 @@ def test_to_cftime_dt():
     assert other.calendar == "360_day"
     assert (other.month, other.day) == (2, 3)
 
+    # Dates that don't exist in the target calendar
+    for x, calendar in (
+        (datetime.datetime(2000, 1, 31), "360_day"),
+        (np.datetime64("2000-02-29"), "noleap"),
+        (cftime.DatetimeGregorian(2000, 2, 29), "noleap"),
+    ):
+        with pytest.raises(ValueError, match=f"{calendar!r} calendar"):
+            _to_cftime_dt(x, calendar, cftime)
+
     with pytest.raises(TypeError):
         _to_cftime_dt("not a date", "noleap", cftime)
 

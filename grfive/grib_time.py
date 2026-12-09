@@ -133,9 +133,23 @@ def _to_cftime_dt(x, calendar, cftime_mod):
             Converted ``cftime`` timestamp, or ``None`` if ``x`` is
             missing/``NaT``.
 
+    :Raises:
+
+        `ValueError`
+            If *x* is a date that does not exist in *calendar*.
+
     """
     if x is None or (isinstance(x, float) and math.isnan(x)):
         return None
+
+    def _make(*fields, calendar):
+        try:
+            return cftime_mod.datetime(*fields, calendar=calendar)
+        except ValueError as exc:
+            # e.g. 31 January in "360_day" or 29 February in "noleap"
+            raise ValueError(
+                f"Can't represent {x!r} in the {calendar!r} calendar: {exc}"
+            ) from exc
 
     if isinstance(x, np.datetime64):
         if np.isnat(x):
@@ -165,7 +179,7 @@ def _to_cftime_dt(x, calendar, cftime_mod):
         hour, rem_us = divmod(rem_us, 3_600_000_000)
         minute, rem_us = divmod(rem_us, 60_000_000)
         second, microsecond = divmod(rem_us, 1_000_000)
-        return cftime_mod.datetime(
+        return _make(
             year,
             month,
             day,
@@ -180,7 +194,7 @@ def _to_cftime_dt(x, calendar, cftime_mod):
         if x.tzinfo is not None:
             x = x.astimezone(datetime.timezone.utc).replace(tzinfo=None)
 
-        return cftime_mod.datetime(
+        return _make(
             x.year,
             x.month,
             x.day,
@@ -195,7 +209,7 @@ def _to_cftime_dt(x, calendar, cftime_mod):
         if getattr(x, "calendar", None) == calendar:
             return x
 
-        return cftime_mod.datetime(
+        return _make(
             x.year,
             x.month,
             x.day,
