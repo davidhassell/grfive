@@ -121,7 +121,7 @@ class File(Mapping):
             field, which is almost always the case, even for files not
             made with MARS, and ``'grib'`` otherwise. All other keys
             are passed as keyword arguments to the profile, such as
-            ``lazy_load=False``, ``allow_holes=True``,
+            ``allow_holes=True``,
             ``rename_dims=...``, ``extra_dims=...`` or
             ``add_earthkit_attrs=True`` (which defaults to False
             here). ``'squeeze'`` can't be set here, but in

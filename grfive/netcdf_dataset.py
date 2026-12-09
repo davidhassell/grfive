@@ -38,9 +38,7 @@ class NetCDFDataset:
         data_vars: `dict`
             Primary data variables keyed by name, each stored as
             ``(dims, array_like, attrs)`` where ``array_like`` is
-            either a `LazyTensorArray` or a `numpy.ndarray` (the
-            latter if the data were read at once, with
-            ``lazy_load=False``).
+            either a `LazyTensorArray` or a `numpy.ndarray`.
 
         aux_vars: `dict`
             All other coordinate and metadata variables, keyed by

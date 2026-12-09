@@ -1326,7 +1326,7 @@ def _get_dataset_builder_cls():
             return r
 
         def build_values(self, tensor, var_dims, name):
-            """Wrap or materialise a variable's `earthkit` field tensor.
+            """Wrap a variable's `earthkit` field tensor lazily.
 
             :Parameters:
 
@@ -1342,9 +1342,7 @@ def _get_dataset_builder_cls():
 
             :Returns:
 
-                `LazyTensorArray` or `numpy.ndarray`
-                    `LazyTensorArray` when `self.profile.lazy_load` is
-                    True, or a concrete `numpy.ndarray` otherwise.
+                `LazyTensorArray`
 
             """
             tensor.source = tensor.source.unwrap()
@@ -1364,17 +1362,6 @@ def _get_dataset_builder_cls():
                 )
 
             fill_value = _default_fill_value(self.dtype)
-            if not self.profile.lazy_load:
-                arr = np.asarray(
-                    tensor.to_array(
-                        array_namespace=self.array_namespace, dtype=self.dtype
-                    )
-                )
-                if fill_value is not None:
-                    arr = np.where(np.isnan(arr), fill_value, arr)
-
-                return arr
-
             return LazyTensorArray(
                 tensor,
                 var_dims,
@@ -2375,6 +2362,12 @@ def _parse_options(cf_mapping, from_source_options, profile_options):
             "Set 'squeeze' in the CF mapping options, not in profile_options"
         )
 
+    if profile.get("lazy_load") is False:
+        raise ValueError(
+            "lazy_load=False is not supported: variable data are always "
+            "read lazily"
+        )
+
     return cf_mapping, source_type, source, profile_name, profile
 
 
@@ -2474,11 +2467,11 @@ def grib_to_netcdf_dataset(
             field, which is almost always the case, even for files not
             made with MARS, and ``'grib'`` otherwise. All other keys
             are passed as keyword arguments to the profile (for
-            example ``lazy_load=False``, ``extra_dims=...``,
-            ``allow_holes=True``, ``rename_dims=...``, or
-            ``add_earthkit_attrs=True``, which defaults to False
-            here). ``'squeeze'`` can't be set here, but in
-            *cf_mapping*. A profile name or object may be given
+            example ``extra_dims=...``, ``allow_holes=True``,
+            ``rename_dims=...``, or ``add_earthkit_attrs=True``,
+            which defaults to False here). ``'squeeze'`` can't be set
+            here, but in *cf_mapping*, and ``lazy_load=False`` is not
+            supported (data are always read lazily). A profile name or object may be given
             instead of a dictionary, as shorthand for
             ``{'name': profile_options}``, e.g. ``'grib'`` is
             equivalent to ``{'name': 'grib'}``. Setting to `None` (the

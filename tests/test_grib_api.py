@@ -77,6 +77,9 @@ def test_file_rejects_bad_arguments(tuv):
     with pytest.raises(TypeError):
         File(tuv, calendar="365_day")
 
+    with pytest.raises(ValueError, match="lazy_load"):
+        File(tuv, profile_options={"lazy_load": False})
+
 
 def test_file_options_take_effect(tuv):
     """The sectioned options change the file that is made."""
